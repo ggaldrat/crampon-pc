@@ -61,3 +61,12 @@ export const CRAMPON_BUILTIN_TOOLS = false
 
 /** Raisonnement du modèle : toujours désactivé, comme sur le téléphone. */
 export const CRAMPON_REASONING = false
+
+/**
+ * Consigne de Crampon, reprise de l'appli téléphone (systemPromptResolver.ts),
+ * adaptée à l'ordinateur et sans outil pour l'instant. Une copie identique est
+ * dans extensions/assistant-extension/src/index.ts (un test vérifie l'égalité).
+ */
+export const CRAMPON_INSTRUCTIONS = `You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. You have no tools: answer directly. For a fact about a real person, place, date or event, say so if you are not sure rather than make it up. If the question needs information you cannot have (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.
+
+Current date: {{current_date}}`

@@ -42,3 +42,22 @@ describe('Crampon : pages retirées', () => {
     expect(isCramponProvider('huggingface')).toBe(false)
   })
 })
+
+describe('Crampon : consigne', () => {
+  it("est la même dans l'interface et dans l'extension assistant", async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const { CRAMPON_INSTRUCTIONS } = await import('@/crampon/config')
+    const src = readFileSync(
+      resolve(__dirname, '../../../../extensions/assistant-extension/src/index.ts'),
+      'utf8'
+    )
+    expect(src).toContain('instructions: `' + CRAMPON_INSTRUCTIONS + '`')
+  })
+
+  it("remplace celle de Jan dans l'assistant par défaut", async () => {
+    const { defaultAssistant } = await import('@/hooks/useAssistant')
+    expect(defaultAssistant.name).toBe('Crampon')
+    expect(defaultAssistant.instructions).not.toContain('tool caller')
+  })
+})
