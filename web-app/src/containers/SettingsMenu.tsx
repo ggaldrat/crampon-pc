@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
+import { CRAMPON_REMOVED_SETTINGS, isCramponProvider } from '@/crampon/config'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import {
   IconAdjustmentsHorizontal,
   IconCircles,
@@ -10,7 +11,6 @@ import {
   IconCommand,
   IconFeather,
   IconPalette,
-  IconPlus,
   IconTopologyStar3,
   IconLock,
   IconCpu,
@@ -27,14 +27,6 @@ import { isCoworkEnabled } from '@/lib/version'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { getProviderTitle, isLocalProvider } from '@/lib/utils'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
-import { AddProviderDialog } from '@/containers/dialogs'
-import {
-  openAIProviderSettings,
-  anthropicProviderSettings,
-} from '@/constants/providers'
-import cloneDeep from 'lodash/cloneDeep'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 
 const SettingsMenu = () => {
   const { t } = useTranslation()
@@ -43,55 +35,12 @@ const SettingsMenu = () => {
   const matches = useMatches()
   const navigate = useNavigate()
 
-  const { providers, addProvider } = useModelProvider()
+  const { providers } = useModelProvider()
 
-  const createProvider = useCallback(
-    (
-      name: string,
-      baseUrl: string,
-      apiKey: string,
-      apiType: ProviderApiType
-    ) => {
-      if (
-        providers.some((e) => e.provider.toLowerCase() === name.toLowerCase())
-      ) {
-        toast.error(t('provider:providerAlreadyExists', { name }))
-        return
-      }
-      const template =
-        apiType === 'anthropic'
-          ? anthropicProviderSettings
-          : openAIProviderSettings
-      const settings = cloneDeep(template) as ProviderSetting[]
-      for (const s of settings) {
-        if (s.key === 'base-url') {
-          (s.controller_props as { value: string }).value = baseUrl
-        } else if (s.key === 'api-key') {
-          (s.controller_props as { value: string }).value = apiKey
-        }
-      }
-      const newProvider: ProviderObject = {
-        provider: name,
-        active: true,
-        models: [],
-        settings,
-        api_key: apiKey,
-        base_url: baseUrl,
-        ...(apiType === 'anthropic' ? { api_type: 'anthropic' as const } : {}),
-      }
-      addProvider(newProvider)
-      setTimeout(() => {
-        navigate({
-          to: route.settings.providers,
-          params: { providerName: name },
-        })
-      }, 0)
-    },
-    [providers, addProvider, t, navigate]
-  )
 
   const activeProviders = providers.filter((provider) => {
     if (!provider.active) return false
+    if (!isCramponProvider(provider.provider)) return false
     if (!IS_MACOS && provider.provider === 'mlx') return false
     return true
   })
@@ -105,6 +54,7 @@ const SettingsMenu = () => {
 
   const hiddenProviders = providers.filter((provider) => {
     if (provider.active) return false
+    if (!isCramponProvider(provider.provider)) return false
     if (!IS_MACOS && provider.provider === 'mlx') return false
     return true
   })
@@ -230,6 +180,11 @@ const SettingsMenu = () => {
     },
   ]
 
+  // Crampon : seules les pages gardées restent dans le menu.
+  const cramponCoreSettings = coreSettings.filter(
+    (m) => !CRAMPON_REMOVED_SETTINGS.includes(m.route)
+  )
+
   const integrationSettings = [
     {
       title: 'common:mcp-servers',
@@ -250,7 +205,7 @@ const SettingsMenu = () => {
       <div className="h-full w-58 shrink-0 px-1.5 flex overflow-auto">
         <div className="flex flex-col gap-1 w-full font-medium">
           {/* Core settings */}
-          {coreSettings.map((menu) => (
+          {cramponCoreSettings.map((menu) => (
             <div key={menu.title}>
               <Link
                 to={menu.route}
@@ -273,7 +228,9 @@ const SettingsMenu = () => {
               </span>
             </span>
             <div className="mt-1 flex flex-col gap-1">
-              {integrationSettings.map((menu) => (
+              {integrationSettings
+                .filter((m) => !CRAMPON_REMOVED_SETTINGS.includes(m.route))
+                .map((menu) => (
                 <Link
                   key={menu.title}
                   to={menu.route}
@@ -292,11 +249,7 @@ const SettingsMenu = () => {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('common:modelProviders')}
               </span>
-              <AddProviderDialog onCreateProvider={createProvider}>
-                <Button variant="ghost" size="icon-xs">
-                  <IconPlus size={12} />
-                </Button>
-              </AddProviderDialog>
+              {/* Crampon : pas d'ajout de fournisseur en ligne. */}
             </div>
             <div className="mt-1 flex flex-col gap-0.5">
               {activeLocalProviders.length > 0 && (

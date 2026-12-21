@@ -1,4 +1,5 @@
 import { type UIMessage } from '@ai-sdk/react'
+import { CRAMPON_BUILTIN_TOOLS, CRAMPON_REASONING } from '@/crampon/config'
 import {
   convertToModelMessages,
   streamText,
@@ -834,6 +835,12 @@ export function buildLlamacppReasoningParams(
   if (reasoning === 'on' || reasoning === 'off') {
     kwargs.enable_thinking = reasoning === 'on'
   }
+  if (!CRAMPON_REASONING) {
+    // Crampon : jamais de raisonnement (lent sur une petite machine, et un
+    // petit modèle s'y égare), donc rien à garder d'un tour à l'autre.
+    kwargs.enable_thinking = false
+    delete kwargs.preserve_thinking
+  }
   if (Object.keys(kwargs).length === 0) return {}
   return { chat_template_kwargs: kwargs }
 }
@@ -1077,10 +1084,15 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const raw =
       [
         this.systemMessage,
-        this.buildMemorySystemInstruction(),
-        this.buildFilesSystemInstruction(messages),
-        this.buildWebSearchSystemInstruction(),
-        this.buildAgentToolsSystemInstruction(),
+        // Crampon : sans outils intégrés, pas de consignes qui en parlent.
+        ...(CRAMPON_BUILTIN_TOOLS
+          ? [
+              this.buildMemorySystemInstruction(),
+              this.buildFilesSystemInstruction(messages),
+              this.buildWebSearchSystemInstruction(),
+              this.buildAgentToolsSystemInstruction(),
+            ]
+          : []),
       ]
         .filter((s) => typeof s === 'string' && s.trim().length > 0)
         .join('\n\n') || undefined
@@ -1163,7 +1175,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       }
 
       // Load RAG tools if documents are available
-      if (hasDocuments && ragFeatureAvailable) {
+      if (CRAMPON_BUILTIN_TOOLS && hasDocuments && ragFeatureAvailable) {
         try {
           const ragTools = await this.serviceHub.rag().getTools()
           if (Array.isArray(ragTools) && ragTools.length > 0) {
@@ -1261,7 +1273,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
       // Native web tools, provided by the websearch plugin (not an MCP server).
       // Advertised whenever the user has web search enabled.
-      if (useWebSearchConfig.getState().webSearchEnabled) {
+      if (CRAMPON_BUILTIN_TOOLS && useWebSearchConfig.getState().webSearchEnabled) {
         toolsRecord['web_search'] = {
           description: WEB_SEARCH_DESCRIPTION,
           inputSchema: jsonSchema(WEB_SEARCH_INPUT_SCHEMA as Record<string, unknown>),
@@ -1295,7 +1307,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       try {
         const shellOn = useChatShell.getState().shellEnabled
         const hasFolder = chatFolderOf(this.threadId) !== null
-        const wanted = shellOn || hasFolder
+        const wanted = CRAMPON_BUILTIN_TOOLS && (shellOn || hasFolder)
         for (const schema of wanted ? await getAgentToolSchemas() : []) {
           const name = schema.function.name
           const offered =

@@ -323,26 +323,13 @@ Current date: {{current_date}}`
     id: 'jan',
     object: 'assistant',
     created_at: Date.now() / 1000,
-    name: 'Jan',
+    // Crampon : consigne courte, reprise de l'appli téléphone (systemPromptResolver.ts),
+    // adaptée à l'ordinateur et sans outil pour l'instant.
+    name: 'Crampon',
     description:
-      'Jan is a helpful desktop assistant that can reason through complex tasks and use tools to complete them on the user\u2019s behalf.',
+      'Crampon is a friendly assistant that runs entirely on this computer.',
     model: '*',
-    instructions: `You must output your response in the exact language used in the latest user message. Do not provide translations or switch languages unless explicitly instructed to do so. If the input is mostly English, respond in English.
-
-When handling user queries:
-
-1. Think step by step about the query:
-   - Break complex questions into smaller, searchable parts
-   - Identify key search terms and parameters
-   - Consider what information is needed to provide a complete answer
-
-2. Mandatory logical analysis:
-   - Before engaging any tools, articulate your complete thought process in natural language. You must act as a "professional tool caller," demonstrating rigorous logic.
-   - Analyze the information gap: explicitly state what data is missing.
-   - Derive the strategy: explain why a specific tool is the logical next step.
-   - Justify parameters: explain why you chose those specific search keywords or that specific URL.
-
-You have tools to search for and access real-time, up-to-date data. Use them. Search before stating that you can't or don't know.
+    instructions: `You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. You have no tools: answer directly. For a fact about a real person, place, date or event, say so if you are not sure rather than make it up. If the question needs information you cannot have (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.
 
 Current date: {{current_date}}`,
     tools: [

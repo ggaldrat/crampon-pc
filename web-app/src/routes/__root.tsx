@@ -1,4 +1,5 @@
-import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { createRootRoute, Outlet, redirect } from '@tanstack/react-router'
+import { isCramponRemovedPath } from '@/crampon/config'
 // import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 import DialogAppUpdater from '@/containers/dialogs/AppUpdater'
@@ -9,10 +10,6 @@ import { KeyboardShortcutsProvider } from '@/providers/KeyboardShortcuts'
 import { DataProvider } from '@/providers/DataProvider'
 import { route } from '@/constants/routes'
 import { ToasterProvider } from '@/providers/ToasterProvider'
-import { useAnalytic } from '@/hooks/useAnalytic'
-import { useIsOnboarding } from '@/hooks/useIsOnboarding'
-import { PromptAnalytic } from '@/containers/analytics/PromptAnalytic'
-import { AnalyticProvider } from '@/providers/AnalyticProvider'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import OutOfContextPromiseModal from '@/containers/dialogs/OutOfContextDialog'
 import AttachmentIngestionDialog from '@/containers/dialogs/AttachmentIngestionDialog'
@@ -29,15 +26,16 @@ import LlamacppOomListener from '@/containers/dialogs/LlamacppOomListener'
 import MissingDependenciesDialog from '@/containers/dialogs/MissingDependenciesDialog'
 
 export const Route = createRootRoute({
+  // Crampon : les pages retirées renvoient vers l'accueil.
+  beforeLoad: ({ location }) => {
+    if (isCramponRemovedPath(location.pathname))
+      throw redirect({ to: route.home, replace: true })
+  },
   component: RootLayout,
   errorComponent: ({ error }) => <GlobalError error={error} />,
 })
 
 const AppLayout = () => {
-  const { productAnalyticPrompt } = useAnalytic()
-  // The setup screen is the only onboarding surface: everything below that would
-  // otherwise stack on top of it is deferred until it is done.
-  const isOnboarding = useIsOnboarding()
   const {
     open: isLeftPanelOpen,
     setLeftPanel,
@@ -53,7 +51,6 @@ const AppLayout = () => {
         defaultWidth={sidebarWidth}
         onWidthChange={setLeftPanelWidth}
       >
-        <AnalyticProvider />
         <KeyboardShortcutsProvider />
         {/* Fake absolute panel top to enable window drag */}
         {(IS_WINDOWS || IS_LINUX) && <WindowControls />}
@@ -73,8 +70,6 @@ const AppLayout = () => {
             <Outlet />
           </div>
         </SidebarInset>
-
-        {productAnalyticPrompt && !isOnboarding && <PromptAnalytic />}
       </SidebarProvider>
     </div>
   )

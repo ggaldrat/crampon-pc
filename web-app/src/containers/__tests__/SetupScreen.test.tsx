@@ -534,35 +534,7 @@ describe('SetupScreen', () => {
     })
   })
 
-  describe('consent page', () => {
-    it('asks for consent as its own page when pending', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderPastSetup()
-
-      expect(currentPage()).toBe('consent')
-      expect(screen.getByTestId('analytic-consent')).toBeInTheDocument()
-    })
-
-    it('is skipped once consent has been answered', async () => {
-      hoisted.productAnalyticPrompt = false
-
-      await renderPastSetup()
-
-      expect(currentPage()).toBe('model')
-      expect(screen.queryByTestId('analytic-consent')).not.toBeInTheDocument()
-    })
-
-    // The model download is always last.
-    it('precedes the model page', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderPastSetup()
-
-      expect(currentPage()).not.toBe('model')
-      expect(screen.queryByTestId('setup-model-card')).not.toBeInTheDocument()
-    })
-  })
+  // Crampon : plus de page de consentement (aucune mesure d'audience).
 
   describe('model page', () => {
     it('offers exactly one model card', async () => {
@@ -620,11 +592,10 @@ describe('SetupScreen', () => {
       expect(screen.getByText('25%')).toBeInTheDocument()
     })
 
-    it('opens the Hub for further exploration', async () => {
+    // Crampon : pas de Hub.
+    it('offers no way to the Hub', async () => {
       await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:exploreHub'))
-
-      expect(hoisted.navigateMock).toHaveBeenCalledWith({ to: '/hub/' })
+      expect(screen.queryByText('setup:exploreHub')).not.toBeInTheDocument()
     })
 
     it('queues the download until the metadata lands, keeping the HF token', async () => {
@@ -672,34 +643,9 @@ describe('SetupScreen', () => {
   // Answering consent used to remove its page from the flow, renumbering the
   // remaining steps under the user.
   describe('step numbering', () => {
-    it('keeps the total fixed after consent is answered', async () => {
+    // Crampon : toujours trois pages, il n'y a plus de consentement à demander.
+    it('counts three pages even when consent would be pending', async () => {
       hoisted.productAnalyticPrompt = true
-      const { rerender } = await renderStarted()
-      await continueSetup()
-      expect(currentPage()).toBe('consent')
-      const before = screen.getByTestId('setup-step-counter').textContent
-
-      hoisted.productAnalyticPrompt = false
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
-      expect(currentPage()).toBe('model')
-      expect(screen.getByTestId('setup-step-counter').textContent).toBe(before)
-    })
-
-    it('counts four pages when consent is pending', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderSetup()
-
-      expect(
-        screen.getByTestId('setup-wizard').querySelectorAll('span.h-1').length
-      ).toBe(4)
-    })
-
-    it('counts three pages when consent is already answered', async () => {
-      hoisted.productAnalyticPrompt = false
 
       await renderSetup()
 

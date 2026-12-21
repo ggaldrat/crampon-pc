@@ -103,163 +103,62 @@ describe('SettingsMenu', () => {
     })
   })
 
-  it('renders all menu items', () => {
+  // Crampon : le menu ne garde que les pages utiles hors ligne, et le seul
+  // fournisseur llama.cpp (liste validée le 21/12/2026, voir crampon/config.ts).
+  it('renders the pages Crampon keeps', () => {
     render(<SettingsMenu />)
-
-    expect(screen.getByText('common:general')).toBeInTheDocument()
-    expect(screen.getByText('common:appearance')).toBeInTheDocument()
-    expect(screen.getByText('common:privacy')).toBeInTheDocument()
+    for (const key of [
+      'common:general',
+      'common:appearance',
+      'common:keyboardShortcuts',
+      'common:hardware',
+      'common:mcp-servers',
+    ]) {
+      expect(screen.getByText(key)).toBeInTheDocument()
+    }
   })
 
-  it('renders core settings links', () => {
+  it('leaves out the pages Crampon removes', () => {
     render(<SettingsMenu />)
-    expect(screen.getByText('common:keyboardShortcuts')).toBeInTheDocument()
-    expect(screen.getByText('common:assistants')).toBeInTheDocument()
-    expect(screen.getByText('common:local_api_server')).toBeInTheDocument()
-    expect(screen.getByText('common:privacy')).toBeInTheDocument()
+    for (const key of [
+      'common:assistants',
+      'common:attachments',
+      'common:local_api_server',
+      'common:https_proxy',
+      'common:web_search',
+      'common:agentSettings',
+      'common:privacy',
+      'common:extensions',
+      'common:claude_code',
+    ]) {
+      expect(screen.queryByText(key)).not.toBeInTheDocument()
+    }
   })
 
-  it('lists the Agent settings entry where Cowork ships', () => {
-    render(<SettingsMenu />)
-    expect(screen.getByText('common:agentSettings')).toBeInTheDocument()
-  })
-
-  it('omits the Agent settings entry on builds that do not ship Cowork', () => {
-    channel.cowork = false
-    render(<SettingsMenu />)
-    expect(screen.queryByText('common:agentSettings')).not.toBeInTheDocument()
-    expect(screen.getByText('common:general')).toBeInTheDocument()
-  })
-
-  it('links to the Extensions settings page', () => {
-    render(<SettingsMenu />)
-    expect(screen.getByText('common:extensions').closest('a')).toHaveAttribute(
-      'href',
-      '/settings/extensions'
-    )
-  })
-
-  it('renders integrations links', () => {
-    render(<SettingsMenu />)
-    expect(screen.getByText('common:mcp-servers')).toBeInTheDocument()
-    expect(screen.getByText('common:claude_code')).toBeInTheDocument()
-  })
-
-  it('shows provider expansion chevron when providers are active', () => {
-    render(<SettingsMenu />)
-
-    // There should be at least one button (the chevron)
-    const chevronButtons = screen.getAllByRole('button')
-    expect(chevronButtons.length).toBeGreaterThan(0)
-  })
-
-  it('shows expanded providers by default', () => {
-    render(<SettingsMenu />)
-
-    // Providers ARE expanded by default (expandedProviders starts as true)
-    expect(screen.getByTestId('provider-avatar-openai')).toBeInTheDocument()
-  })
-
-  it('collapses disabled providers section when toggle is clicked', async () => {
+  it('lists llama.cpp and no remote provider', () => {
     vi.mocked(useModelProvider).mockReturnValue({
       providers: [
         { provider: 'openai', active: true, models: [] },
+        { provider: 'llama.cpp', active: true, models: [] },
         { provider: 'anthropic', active: false, models: [] },
       ],
       addProvider: vi.fn(),
     })
-
-    const user = userEvent.setup()
     render(<SettingsMenu />)
-
-    // Disabled section is expanded by default — anthropic is visible
-    expect(screen.getByTestId('provider-avatar-anthropic')).toBeInTheDocument()
-
-    // Click the toggle to collapse the disabled section
-    const toggleButton = screen.getByText('common:hiddenProviders')
-    await user.click(toggleButton)
-
-    // After collapsing, anthropic should be hidden
+    expect(screen.getByTestId('provider-avatar-llama.cpp')).toBeInTheDocument()
+    expect(screen.queryByTestId('provider-avatar-openai')).not.toBeInTheDocument()
     expect(screen.queryByTestId('provider-avatar-anthropic')).not.toBeInTheDocument()
+    expect(screen.queryByText('common:remoteProviders')).not.toBeInTheDocument()
+    expect(screen.queryByText('common:hiddenProviders')).not.toBeInTheDocument()
   })
 
-  it('auto-expands providers when on provider route', () => {
-    vi.mocked(useMatches).mockReturnValue([
-      {
-        routeId: '/settings/providers/$providerName',
-        params: { providerName: 'openai' },
-      },
-    ])
-
-    render(<SettingsMenu />)
-
-    expect(screen.getByTestId('provider-avatar-openai')).toBeInTheDocument()
-  })
-
-  it('highlights active provider in submenu', () => {
-    vi.mocked(useMatches).mockReturnValue([
-      {
-        routeId: '/settings/providers/$providerName',
-        params: { providerName: 'openai' },
-      },
-    ])
-
-    render(<SettingsMenu />)
-
-    const openaiProvider = screen
-      .getByTestId('provider-avatar-openai')
-      .closest('div')
-    expect(openaiProvider).toBeInTheDocument()
-  })
-
-  it('navigates to provider when provider is clicked', async () => {
+  it('navigates to llama.cpp when it is clicked', async () => {
     const user = userEvent.setup()
     render(<SettingsMenu />)
-
-    // Providers are expanded by default, click directly on a provider
-    const openaiProvider = screen
-      .getByTestId('provider-avatar-openai')
+    const llamaCpp = screen
+      .getByTestId('provider-avatar-llama.cpp')
       .closest('div[class*="cursor-pointer"]')
-    await user.click(openaiProvider!)
-
+    await user.click(llamaCpp!)
     expect(mockNavigate).toHaveBeenCalled()
-  })
-
-  it('hides llama.cpp during setup remote provider step', () => {
-    vi.mocked(useMatches).mockReturnValue([
-      {
-        routeId: '/settings/providers/',
-        params: {},
-        search: { step: 'setup_remote_provider' },
-      },
-    ])
-
-    render(<SettingsMenu />)
-
-    // openai should be visible during remote provider setup
-    expect(screen.getByTestId('provider-avatar-openai')).toBeInTheDocument()
-
-    // llama.cpp should have 'hidden' class during setup_remote_provider step
-    const llamaCpp = screen.getByTestId('provider-avatar-llama.cpp').closest('div[class*="cursor-pointer"]')
-    expect(llamaCpp?.className).toContain('hidden')
-  })
-
-  it('shows inactive providers in disabled section', () => {
-    vi.mocked(useModelProvider).mockReturnValue({
-      providers: [
-        { provider: 'openai', active: true, models: [] },
-        { provider: 'anthropic', active: false, models: [] },
-      ],
-      addProvider: vi.fn(),
-    })
-
-    render(<SettingsMenu />)
-
-    // Active provider shown normally
-    expect(screen.getByTestId('provider-avatar-openai')).toBeInTheDocument()
-    // Inactive provider shown in the disabled section (expanded by default)
-    expect(screen.getByTestId('provider-avatar-anthropic')).toBeInTheDocument()
-    // Disabled section label is shown
-    expect(screen.getByText('common:hiddenProviders')).toBeInTheDocument()
   })
 })

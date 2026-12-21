@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import {
   IconAlertTriangle,
-  IconArrowRight,
   IconCheck,
   IconCpu,
   IconEye,
@@ -23,13 +22,11 @@ import {
 } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
-import { useAnalytic } from '@/hooks/useAnalytic'
 import {
   useSetupChecklist,
   type SetupStageState,
 } from '@/hooks/useSetupChecklist'
 import { pickMmproj, type SetupModelOption } from '@/lib/setupModelOptions'
-import { AnalyticConsent } from './analytics/AnalyticConsent'
 import { DependencyAdvice } from './dialogs/DependencyAdvice'
 import HeaderPage from './HeaderPage'
 
@@ -229,15 +226,6 @@ function SetupScreen() {
     enabled: hasStarted,
   })
   const [showDetails, setShowDetails] = useState(false)
-  const { productAnalyticPrompt } = useAnalytic()
-  // `productAnalyticPrompt` flips to false the moment consent is answered, which
-  // dropped that page out of the list and renumbered the flow under the user
-  // ("Step 3 of 4" became "Step 3 of 3"). Latched instead, so the page count is
-  // fixed once known.
-  const [includesConsent, setIncludesConsent] = useState(false)
-  useEffect(() => {
-    if (productAnalyticPrompt) setIncludesConsent(true)
-  }, [productAnalyticPrompt])
 
 
   // Check model support for variants when janNewModel is available
@@ -575,18 +563,9 @@ function SetupScreen() {
       status: 'pending',
       messageKey: '',
     }
-    const consent: WizardStep[] = includesConsent
-      ? [
-          {
-            id: 'consent',
-            labelKey: 'setup:stageConsent',
-            status: 'pending',
-            messageKey: '',
-          },
-        ]
-      : []
-    return [welcome, setupPage, ...consent, modelStep]
-  }, [setupPage, modelStep, includesConsent])
+    // Crampon : aucune mesure d'audience, donc pas de page de consentement.
+    return [welcome, setupPage, modelStep]
+  }, [setupPage, modelStep])
 
   const isPageSettled = useCallback(
     (page: WizardStep) => {
@@ -595,13 +574,11 @@ function SetupScreen() {
           return hasStarted
         case 'setup':
           return isSetupSettled
-        case 'consent':
-          return !productAnalyticPrompt
         default:
           return Boolean(isDownloaded)
       }
     },
-    [hasStarted, isSetupSettled, productAnalyticPrompt, isDownloaded]
+    [hasStarted, isSetupSettled, isDownloaded]
   )
 
   const currentIndex = pages.findIndex((page) => !isPageSettled(page))
@@ -653,7 +630,7 @@ function SetupScreen() {
       ? t(`setup:${currentPage.messageKey}`, currentPage.values)
       : t('setup:stageChecking')
 
-  // The consent page has no subtitle of its own: AnalyticConsent's own detail
+  // The consent page has no subtitle of its own: the consent component's own detail
   // paragraph is the body, so a second one here would just repeat it.
   const body = () => {
     switch (currentPage?.id) {
@@ -661,8 +638,6 @@ function SetupScreen() {
         return t('setup:welcomeBody')
       case 'model':
         return t('setup:description')
-      case 'consent':
-        return null
       default:
         return setupBody
     }
@@ -871,12 +846,6 @@ function SetupScreen() {
                   </>
                 )}
 
-                {currentPage.id === 'consent' && (
-                  <div className="mt-5">
-                    <AnalyticConsent />
-                  </div>
-                )}
-
                 {currentPage.id === 'model' && (
                   <div className="mt-5">
                     <ModelCard
@@ -889,14 +858,7 @@ function SetupScreen() {
                       isDownloaded={Boolean(isDownloaded)}
                       onDownload={handleQuickStart}
                     />
-                    <button
-                      type="button"
-                      className="mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                      onClick={() => navigate({ to: route.hub.index })}
-                    >
-                      {t('setup:exploreHub')}
-                      <IconArrowRight size={12} />
-                    </button>
+                    {/* Crampon : pas de Hub, le modèle est choisi pour la machine. */}
                   </div>
                 )}
               </>

@@ -20,7 +20,8 @@ export const useAnalytic = () => {
   }
 
   return {
-    productAnalyticPrompt,
+    // Crampon : jamais de question de consentement, rien n'est mesuré.
+    productAnalyticPrompt: false && productAnalyticPrompt,
     setProductAnalyticPrompt,
     productAnalytic,
     setProductAnalytic,
@@ -37,7 +38,8 @@ export const useProductAnalyticPrompt = create<ProductAnalyticPromptState>()(
   persist(
     (set) => {
       const initialState = {
-        productAnalyticPrompt: true,
+        // Crampon : aucune mesure d'audience, donc rien à demander.
+        productAnalyticPrompt: false,
         setProductAnalyticPrompt: async (value: boolean) => {
           set(() => ({ productAnalyticPrompt: value }))
         },

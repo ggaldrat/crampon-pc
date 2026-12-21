@@ -1,4 +1,5 @@
 import { LucideIcon } from 'lucide-react'
+import { CRAMPON_REMOVED_NAV } from '@/crampon/config'
 import { route } from '@/constants/routes'
 
 import {
@@ -200,7 +201,7 @@ export function NavMain({
       useAgentMode.getState().setAgentMode(TEMPORARY_CHAT_ID, true)
       navigate({ to: route.home })
     }
-  ).filter((item) => item.title !== 'common:newAgentChat')
+  ).filter((item) => !CRAMPON_REMOVED_NAV.includes(item.title))
 
   const handleCreateProject = async (name: string, assistantId?: string) => {
     const newProject = await addFolder(name, assistantId)

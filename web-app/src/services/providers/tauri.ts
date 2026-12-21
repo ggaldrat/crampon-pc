@@ -2,6 +2,7 @@
  * Tauri Providers Service - Desktop implementation
  */
 
+import { isCramponProvider } from '@/crampon/config'
 import { predefinedProviders } from '@/constants/providers'
 import { providerModels } from '@/constants/models'
 import { EngineManager, SettingComponentProps } from '@janhq/core'
@@ -27,7 +28,10 @@ export class TauriProvidersService extends DefaultProvidersService {
 
   async getProviders(): Promise<ModelProvider[]> {
     try {
-      const builtinProviders = predefinedProviders.map((provider) => {
+      // Crampon : aucun fournisseur en ligne prédéfini.
+      const builtinProviders = predefinedProviders
+        .filter((provider) => isCramponProvider(provider.provider))
+        .map((provider) => {
         let models = provider.models as Model[]
         if (Object.keys(providerModels).includes(provider.provider)) {
           const builtInModels = providerModels[
