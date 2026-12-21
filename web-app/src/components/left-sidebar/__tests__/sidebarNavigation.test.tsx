@@ -73,7 +73,9 @@ it('places Artifacts and Skills without replacing the rest of the navigation', (
   expect(screen.queryByText('common:customize')).not.toBeInTheDocument()
   const artifacts = screen.getByTestId('nav-artifacts')
   expect(screen.getByText('common:search').compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(artifacts.compareDocumentPosition(screen.getByText('common:hub')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  // Crampon : pas de Hub ; Settings reste après Artifacts.
+  expect(screen.queryByText('common:hub')).not.toBeInTheDocument()
+  expect(artifacts.compareDocumentPosition(screen.getByText('common:settings')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.getByText('common:newChat')).toBeInTheDocument()
   expect(screen.getByText('Chats and tasks')).toBeInTheDocument()
 })

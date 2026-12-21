@@ -1,7 +1,6 @@
 {
   "description": "下载推荐模型以开始对话，或在 Hub 中寻找其他模型。",
   "quickStartFailed": "出现了些问题，请重试。",
-  "exploreHub": "在 Hub 中寻找其他模型",
   "download": "下载",
   "modelInstalled": "已安装",
   "capabilityGeneral": "通用",

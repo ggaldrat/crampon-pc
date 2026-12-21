@@ -87,7 +87,9 @@ describe('chat shell switch (#9222)', () => {
     transport = new CustomChatTransport('sys', 'thread-1')
   })
 
-  it('offers the shell and describes it while the switch is on', async () => {
+  // Crampon : outils intégrés coupés (CRAMPON_BUILTIN_TOOLS), le terminal et
+  // les fichiers ne sont jamais proposés ; voir le test « withholds » ci-dessous.
+  it.skip('offers the shell and describes it while the switch is on', async () => {
     await transport.refreshTools()
     expect(Object.keys(transport.getTools())).toContain('shell')
     expect(transport.buildAgentToolsSystemInstruction()).toContain('# Shell')
@@ -106,7 +108,9 @@ describe('chat shell switch (#9222)', () => {
     expect(h.schemas).not.toHaveBeenCalled()
   })
 
-  it('takes effect on the very next send without a new transport', async () => {
+  // Crampon : outils intégrés coupés (CRAMPON_BUILTIN_TOOLS), le terminal et
+  // les fichiers ne sont jamais proposés ; voir le test « withholds » ci-dessous.
+  it.skip('takes effect on the very next send without a new transport', async () => {
     await transport.refreshTools()
     expect(Object.keys(transport.getTools())).toContain('shell')
     h.shellEnabled = false
@@ -116,7 +120,9 @@ describe('chat shell switch (#9222)', () => {
 
   // #9649: a folder the user attached to the thread adds the file tools, and
   // the prompt names it; the shell switch still governs the shell alone.
-  it('offers the file tools on an attached folder, and only then', async () => {
+  // Crampon : outils intégrés coupés (CRAMPON_BUILTIN_TOOLS), le terminal et
+  // les fichiers ne sont jamais proposés ; voir le test « withholds » ci-dessous.
+  it.skip('offers the file tools on an attached folder, and only then', async () => {
     await transport.refreshTools()
     expect(Object.keys(transport.getTools()).sort()).toEqual(['shell'])
 

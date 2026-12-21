@@ -41,7 +41,10 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 # against a newer driver stack: on Arch, 0.8.5's bundled libvulkan.so.1 segfaulted
 # on every model load (#9173). Nothing else links it, and ggml loads the Vulkan
 # backend at runtime, so a host without a loader only loses that one backend.
-EXCLUDED_LIBRARIES="libvulkan.so*"
+# Crampon : libgcrypt de Debian 13 (machine de compilation) appelle une fonction
+# absente de la libgpg-error d'Ubuntu 24.04 → plantage au lancement (21/12/2026).
+# Celle du système de l'utilisateur est toujours présente : on ne l'embarque pas.
+EXCLUDED_LIBRARIES="libvulkan.so*;libgcrypt.so*"
 
 # libggml-cuda.so needs libcuda.so.1, which comes with the NVIDIA driver, not the
 # toolkit, and linuxdeploy fails on any dependency it cannot resolve. Resolve it
