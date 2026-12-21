@@ -2,6 +2,7 @@
 import { memo, useState, useCallback, useEffect, useMemo } from 'react'
 import type { UIMessage, ChatStatus } from 'ai'
 import { RenderMarkdown } from './RenderMarkdown'
+import { dropStrayThinking } from '@/crampon/text'
 import { cn } from '@/lib/utils'
 import { usedSkillNames } from '@/lib/agentActivity'
 
@@ -434,11 +435,11 @@ export const MessageItem = memo(
                 content={
                   grounding && !isStreaming
                     ? injectCitationMarkers(
-                        part.text,
+                        dropStrayThinking(part.text),
                         grounding.sentenceCitations,
                         `cite-${message.id}`
                       )
-                    : part.text
+                    : dropStrayThinking(part.text)
                 }
                 isStreaming={isStreaming && isLastPart}
                 messageId={message.id}
