@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Jan",
+  "productName": "Crampon",
   "mainBinaryName": "Jan-Desktop",
   "version": "0.8.8",
-  "identifier": "jan.ai.app",
+  "identifier": "com.blandystudio.crampon.pc",
   "build": {
     "frontendDist": "../web-app/dist",
     "devUrl": "http://localhost:1420",
@@ -63,7 +63,7 @@
     }
   },
   "bundle": {
-    "publisher": "Menlo Research Pte. Ltd.",
+    "publisher": "Crampon",
     "active": true,
     "createUpdaterArtifacts": false,
     "icon": [
