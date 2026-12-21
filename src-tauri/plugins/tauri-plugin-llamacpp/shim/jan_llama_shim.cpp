@@ -595,15 +595,27 @@ jan_llama_engine * finish_start(std::unique_ptr<jan_llama_engine> engine,
         engine->running.store(true);
         auto * raw_engine = engine.get();
         engine->loop = std::thread([raw_engine]() {
+            bool threw = false;
             try {
                 raw_engine->ctx.start_loop();
             } catch (const std::exception & e) {
                 LOG_ERR("server loop threw: %s\n", e.what());
+                threw = true;
             } catch (...) {
                 LOG_ERR("%s", "server loop threw an unknown exception\n");
+                threw = true;
             }
             raw_engine->running.store(false);
             raw_engine->loop_done.store(true);
+            // Crampon : une boucle morte sur exception (ex. « device lost » du
+            // pilote Vulkan) laissait le modèle « chargé » sans personne pour
+            // traiter les requêtes, qui attendaient sans fin (« Working… »).
+            // Le processus s'arrête donc : l'appli le voit mort à la requête
+            // suivante (get_engine_info) et le relance, avec un GPU remis à zéro.
+            if (threw) {
+                std::fflush(nullptr);
+                std::_Exit(70);
+            }
         });
 
         return engine.release();
