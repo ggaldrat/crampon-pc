@@ -22,8 +22,11 @@ use url::Url;
 const JAN_MIRROR_PREFIX_STABLE: &str = "https://apps.jan.ai/";
 const JAN_MIRROR_PREFIX_NIGHTLY: &str = "https://apps-nightly.jan.ai/";
 
-/// Domains that should use mirror download with fallback
-const MIRROR_DOMAINS: &[&str] = &["huggingface.co"];
+/// Domains that should use mirror download with fallback.
+/// Crampon : aucun. Le miroir de Jan (apps.jan.ai) n'est pas le nôtre, il voit
+/// passer chaque téléchargement, et il ne répond plus (DNS en échec le 21/12/2026).
+/// Les fichiers viennent directement de Hugging Face.
+const MIRROR_DOMAINS: &[&str] = &[];
 
 /// Check if this is a nightly build based on package name
 fn is_nightly_build() -> bool {

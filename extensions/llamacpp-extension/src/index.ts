@@ -433,6 +433,10 @@ export async function activate(ctx: InternalExtensionContext): Promise<void> {
  )
 }
 
+
+/** Crampon : modèle d'embedding installé d'office (voir bootstrapDefaultEmbedder). */
+const CRAMPON_EMBEDDER = false
+
 export default class llamacpp_extension extends AIEngine implements EmbeddingEngine {
  provider: string = 'llamacpp'
  timeout: number = 600
@@ -595,6 +599,9 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   * and is only set on success so a failed download retries next launch.
   */
  private async bootstrapDefaultEmbedder(): Promise<void> {
+  // Crampon : pas de documents ni de recherche web, donc pas de modèle
+  // d'embedding téléchargé (45 Mo) et chargé en mémoire à chaque démarrage.
+  if (!CRAMPON_EMBEDDER) return
   try {
    if (await getBackendSetting(EMBEDDER_BOOTSTRAP_KEY)) return
    if (!(await this.hasEmbedderInstalled())) {

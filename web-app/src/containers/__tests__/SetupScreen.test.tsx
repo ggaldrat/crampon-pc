@@ -228,10 +228,11 @@ describe('SetupScreen', () => {
     expect(hoisted.fetchLatestJanModel).toHaveBeenCalledWith(true)
   })
 
-  it('runs the engine and embedding probes on mount', async () => {
+  // Crampon : le moteur est sondé, jamais le modèle d'embedding.
+  it('runs the engine probe and not the embedding one on mount', async () => {
     await renderStarted()
     expect(hoisted.verifyGpuOffloadMock).toHaveBeenCalled()
-    expect(hoisted.verifyEmbeddingModelMock).toHaveBeenCalled()
+    expect(hoisted.verifyEmbeddingModelMock).not.toHaveBeenCalled()
   })
 
   it('routes all visible copy through i18n', async () => {
@@ -265,7 +266,7 @@ describe('SetupScreen', () => {
       await start()
 
       expect(hoisted.verifyGpuOffloadMock).toHaveBeenCalled()
-      expect(hoisted.verifyEmbeddingModelMock).toHaveBeenCalled()
+      expect(hoisted.verifyEmbeddingModelMock).not.toHaveBeenCalled()
     })
 
     // The engine's own provisioning is hundreds of megabytes. It used to run at

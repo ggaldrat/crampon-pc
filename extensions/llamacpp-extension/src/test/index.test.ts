@@ -1085,7 +1085,27 @@ describe('refreshEnginePreset embedding slot reservation', () => {
   })
 })
 
-describe('bootstrapDefaultEmbedder', () => {
+// Crampon : le modèle d'embedding n'est jamais installé d'office
+// (CRAMPON_EMBEDDER = false dans index.ts).
+describe('bootstrapDefaultEmbedder (Crampon)', () => {
+  it('downloads nothing and records nothing', async () => {
+    vi.clearAllMocks()
+    const extension = newExtension()
+    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    const list = vi.spyOn(extension, 'list')
+    const importSpy = vi.spyOn(extension, 'import')
+
+    await extension['bootstrapDefaultEmbedder']()
+
+    expect(list).not.toHaveBeenCalled()
+    expect(importSpy).not.toHaveBeenCalled()
+    expect(setBackendSetting).not.toHaveBeenCalled()
+  })
+})
+
+// Comportement de Jan, gardé pour la reprise de ses corrections ; sans objet
+// dans Crampon.
+describe.skip('bootstrapDefaultEmbedder', () => {
   let extension: llamacpp_extension
 
   beforeEach(() => {
@@ -1352,7 +1372,7 @@ describe('verifyGpuOffload', () => {
   })
 })
 
-describe('bootstrapDefaultEmbedder failure reporting', () => {
+describe.skip('bootstrapDefaultEmbedder failure reporting', () => {
   let extension: llamacpp_extension
 
   beforeEach(() => {

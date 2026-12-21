@@ -530,8 +530,10 @@ function SetupScreen() {
     // The first unresolved of the three decides what the page reports, so the
     // engine's own progress is shown before the checks that depend on it.
     const reporting =
+      // Crampon : « search » n'existe plus ; une étape absente ne doit pas
+      // compter comme en attente, sinon la page ne se termine jamais.
       [engine, search, system].find((stage) => stage?.status === 'warning') ??
-      [engine, search].find((stage) => stage?.status !== 'ok') ??
+      [engine, search].find((stage) => stage && stage.status !== 'ok') ??
       engine
 
     return {
@@ -548,7 +550,7 @@ function SetupScreen() {
   // entirely whenever the engine was already installed, which hid the GPU badge
   // -- the one thing on it the user cannot see anywhere else.
   const isSetupSettled = acknowledged.includes('setup')
-  const isSetupComplete = ['engine', 'search', 'system'].every(
+  const isSetupComplete = ['engine', 'system'].every(
     (id) => stages.find((stage) => stage.id === id)?.status === 'ok'
   )
   /** The backend asset name, shown as a caption rather than as prose. */

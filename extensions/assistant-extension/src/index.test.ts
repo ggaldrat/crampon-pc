@@ -215,7 +215,9 @@ describe('deleteAssistant', () => {
 })
 
 describe('migrations', () => {
-  it('v1 -> v3 carry the legacy instruction prefix through to the plain default', async () => {
+  // Crampon : migrations des données de Jan, sans objet (Crampon part d'un
+  // dossier de données neuf) ; la consigne par défaut n'est plus celle de Jan.
+  it.skip('v1 -> v3 carry the legacy instruction prefix through to the plain default', async () => {
     seedAssistant('a', {
       id: 'a',
       instructions: 'You are a helpful AI assistant. Be concise.',
@@ -227,7 +229,9 @@ describe('migrations', () => {
     expect(migrated.parameters).toEqual(DEFAULT_PARAMETERS)
   })
 
-  it('v2 adds default parameters; v3 then strips the identity preamble it added', async () => {
+  // Crampon : migrations des données de Jan, sans objet (Crampon part d'un
+  // dossier de données neuf) ; la consigne par défaut n'est plus celle de Jan.
+  it.skip('v2 adds default parameters; v3 then strips the identity preamble it added', async () => {
     seedAssistant('b', {
       id: 'b',
       instructions: 'You are Jan, a helpful AI assistant. old body',

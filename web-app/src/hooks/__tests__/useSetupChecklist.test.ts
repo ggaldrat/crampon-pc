@@ -73,25 +73,18 @@ describe('useSetupChecklist', () => {
     const { result } = renderHook(() => useSetupChecklist())
 
     await waitFor(() => expect(result.current.isRunning).toBe(false))
-    expect(result.current.stages.map((s) => s.status)).toEqual([
-      'ok',
-      'ok',
-      'ok',
-    ])
+    expect(result.current.stages.map((s) => s.status)).toEqual(['ok', 'ok'])
     expect(result.current.warnings).toHaveLength(0)
   })
 
-  it('exposes the three stages in a stable order', async () => {
+  // Crampon : pas d'étape « search », il n'y a pas de modèle d'embedding.
+  it('exposes the two stages in a stable order', async () => {
     armHealthy()
 
     const { result } = renderHook(() => useSetupChecklist())
 
     await waitFor(() => expect(result.current.isRunning).toBe(false))
-    expect(result.current.stages.map((s) => s.id)).toEqual([
-      'system',
-      'engine',
-      'search',
-    ])
+    expect(result.current.stages.map((s) => s.id)).toEqual(['system', 'engine'])
   })
 
   it('describes detected GPU hardware', async () => {
@@ -324,57 +317,18 @@ describe('useSetupChecklist', () => {
     })
   })
 
-  it('maps each embedding vector problem to its own message', async () => {
-    const cases = {
-      missing: 'checkSearchNoVector',
-      empty: 'checkSearchNoVector',
-      nonFinite: 'checkSearchInvalidVector',
-      degenerate: 'checkSearchInvalidVector',
-    } as const
-
-    for (const [problem, expected] of Object.entries(cases)) {
-      armHealthy()
-      mockVerifyEmbeddingModel.mockResolvedValue({
-        status: 'warning',
-        modelId: 'sentence-transformer-mini',
-        dimension: 384,
-        problem,
-      })
-
-      const { result } = renderHook(() => useSetupChecklist())
-
-      await waitFor(() => expect(result.current.isRunning).toBe(false))
-      expect(stageById(result.current.stages, 'search').messageKey, problem).toBe(
-        expected
-      )
-    }
-  })
-
-  it('reports the embedding model and dimension when healthy', async () => {
-    armHealthy()
-
-    const { result } = renderHook(() => useSetupChecklist())
-
-    await waitFor(() => expect(result.current.isRunning).toBe(false))
-    expect(stageById(result.current.stages, 'search').values).toMatchObject({
-      model: 'sentence-transformer-mini',
-      dimension: 384,
-    })
-  })
-
-  // One failing probe must not hide the verdicts of the others.
-  it('keeps other stages meaningful when one check rejects', async () => {
+  // Crampon : le modèle d'embedding n'est jamais sondé, même s'il était là.
+  it('never probes an embedding model', async () => {
     armHealthy()
     mockVerifyEmbeddingModel.mockRejectedValue(new Error('router down'))
 
     const { result } = renderHook(() => useSetupChecklist())
 
     await waitFor(() => expect(result.current.isRunning).toBe(false))
+    expect(mockVerifyEmbeddingModel).not.toHaveBeenCalled()
     expect(stageById(result.current.stages, 'system').status).toBe('ok')
     expect(stageById(result.current.stages, 'engine').status).toBe('ok')
-    const search = stageById(result.current.stages, 'search')
-    expect(search.status).toBe('warning')
-    expect(search.detail).toContain('router down')
+    expect(result.current.stages.find((s) => s.id === 'search')).toBeUndefined()
   })
 
   it('warns when hardware detection fails', async () => {
@@ -424,7 +378,7 @@ describe('useSetupChecklist', () => {
 
     await waitFor(() => expect(result.current.isRunning).toBe(false))
     expect(mockVerifyGpuOffload).toHaveBeenCalledTimes(1)
-    expect(mockVerifyEmbeddingModel).toHaveBeenCalledTimes(1)
+    expect(mockVerifyEmbeddingModel).not.toHaveBeenCalled()
   })
 
   // A fresh install downloads a backend before it has one, so the engine row
@@ -450,7 +404,7 @@ describe('useSetupChecklist', () => {
 
   // The engine reports this itself while it downloads a backend; the search
   // check cannot run before the router it depends on exists.
-  it('shows both engine and search as pending while the engine sets itself up', async () => {
+  it('shows the engine as pending while it sets itself up', async () => {
     armHealthy()
     mockVerifyGpuOffload.mockResolvedValue({
       status: 'ok',
@@ -467,10 +421,6 @@ describe('useSetupChecklist', () => {
     expect(stageById(result.current.stages, 'engine').status).toBe('running')
     expect(stageById(result.current.stages, 'engine').messageKey).toBe(
       'checkEnginePreparing'
-    )
-    expect(stageById(result.current.stages, 'search').status).toBe('running')
-    expect(stageById(result.current.stages, 'search').messageKey).toBe(
-      'checkSearchPreparing'
     )
     expect(result.current.warnings).toHaveLength(0)
   })
@@ -549,9 +499,7 @@ describe('useSetupChecklist', () => {
 
       await emit('onModelImported', { embedding: true })
 
-      await waitFor(() =>
-        expect(mockVerifyEmbeddingModel).toHaveBeenCalledTimes(2)
-      )
+      await waitFor(() => expect(mockVerifyGpuOffload).toHaveBeenCalledTimes(2))
     })
 
     it('ignores a chat model being imported', async () => {
@@ -561,7 +509,7 @@ describe('useSetupChecklist', () => {
 
       await emit('onModelImported', { modelId: 'jan-v3', embedding: false })
 
-      expect(mockVerifyEmbeddingModel).toHaveBeenCalledTimes(1)
+      expect(mockVerifyGpuOffload).toHaveBeenCalledTimes(1)
     })
 
     it('stops listening once unmounted', async () => {

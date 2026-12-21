@@ -138,7 +138,8 @@ describe('useAnalytic', () => {
     it('should return default values on initial render', () => {
       const { result } = renderHook(() => useAnalytic())
       
-      expect(result.current.productAnalyticPrompt).toBe(true)
+      // Crampon : jamais de question de consentement.
+      expect(result.current.productAnalyticPrompt).toBe(false)
       expect(result.current.productAnalytic).toBe(false)
     })
   })

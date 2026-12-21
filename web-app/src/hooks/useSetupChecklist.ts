@@ -36,7 +36,8 @@ export interface SetupStageState {
   backend?: string
 }
 
-const STAGE_ORDER: SetupStageId[] = ['system', 'engine', 'search']
+// Crampon : pas d'étape « search » (aucun modèle d'embedding).
+const STAGE_ORDER: SetupStageId[] = ['system', 'engine']
 
 /** Emitted by the llamacpp extension; it predates the AppEvent enum. */
 const ENGINE_SETTINGS_CHANGED = 'settingsChanged'
@@ -286,7 +287,9 @@ export function useSetupChecklist(options?: { enabled?: boolean }) {
       : await Promise.allSettled([
           hub.hardware().getHardwareInfo(),
           hub.models().verifyGpuOffload(),
-          hub.models().verifyEmbeddingModel(),
+          // Crampon : pas de modèle d'embedding, l'étape « recherche » est
+          // retirée plus bas ; on ne le sonde donc pas.
+          Promise.resolve({ unavailable: true } as EmbeddingModelReport),
         ])
 
     const hardware =
@@ -294,7 +297,7 @@ export function useSetupChecklist(options?: { enabled?: boolean }) {
         ? (system.value as HardwareInfo | null)
         : null
 
-    const next: SetupStageState[] = [
+    const allStages: SetupStageState[] = [
       system.status === 'fulfilled'
         ? systemStage(hardware)
         : {
@@ -320,6 +323,7 @@ export function useSetupChecklist(options?: { enabled?: boolean }) {
             detail: errorDetail(search.reason),
           },
     ]
+    const next = allStages.filter((stage) => stage.id !== 'search')
 
     setStages(next)
     setGpu(
