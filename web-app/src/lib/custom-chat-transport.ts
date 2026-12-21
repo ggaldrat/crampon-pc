@@ -81,6 +81,7 @@ import { PING_OPEN } from '@/lib/coworkPing'
 import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
+import { recordTrialSpeed } from '@/crampon/trial'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -1807,7 +1808,12 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
       // streaming surface shares (see `lib/stepMetadata`).
-      messageMetadata: ({ part }) => stepMetadata.onPart(part),
+      messageMetadata: ({ part }) => {
+        const meta = stepMetadata.onPart(part)
+        // Crampon : chaque réponse finie sert à l'essai du modèle (crampon/trial).
+        if (meta && 'tokenSpeed' in meta) void recordTrialSpeed(modelId, meta.tokenSpeed)
+        return meta
+      },
       onError: (error) => {
         this.releaseStream(threadId, myGeneration)
         const unwrapped = unwrapRetryError(error)

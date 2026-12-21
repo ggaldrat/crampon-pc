@@ -965,5 +965,13 @@
       "title": "Crampon task cancelled",
       "body": "{{name}} was cancelled."
     }
+  },
+  "crampon": {
+    "trial": {
+      "slowTitle": "{{model}} writes {{speed}} tokens/s on this computer",
+      "slowBody": "{{next}} ({{size}}) should be faster here. Download it?",
+      "slowDownload": "Download",
+      "slowKeep": "Keep this one"
+    }
   }
 }

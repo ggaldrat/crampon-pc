@@ -1,5 +1,8 @@
 pub mod agent;
 pub mod app;
+// Crampon : règles signées de choix du modèle.
+#[cfg(not(feature = "cli"))]
+pub mod crampon;
 #[cfg(feature = "cli")]
 pub mod cli;
 // Download manager, native file dialogs/IO commands, and the system/tray

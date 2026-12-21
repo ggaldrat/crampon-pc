@@ -63,8 +63,9 @@ vi.mock('@/hooks/useServiceHub', () => {
   return { useServiceHub: stub, getServiceHub: stub }
 })
 
-vi.mock('@/hooks/useLatestJanModel', () => ({
-  useLatestJanModel: () => ({
+// Crampon : l'accueil prend son modèle dans les règles Crampon.
+vi.mock('@/crampon/useCramponModel', () => ({
+  useCramponModel: () => ({
     model: hoisted.janModel,
     error: hoisted.metadataError,
     fetchLatestJanModel: hoisted.fetchLatestJanModel,

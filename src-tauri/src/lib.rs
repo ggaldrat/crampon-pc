@@ -54,6 +54,7 @@ macro_rules! invoke_commands_with_extras {
         core::filesystem::commands::save_dialog,
         core::filesystem::asset_scope::asset_scope_allow_folder,
         // App configuration commands
+        core::crampon::crampon_rules,
         core::app::commands::get_app_configurations,
         core::app::commands::get_user_home_path,
         core::app::commands::update_app_configuration,

@@ -1,5 +1,5 @@
 {
-  "description": "Download the recommended model to start chatting, or browse the Hub for another one.",
+  "description": "Download the model chosen for this computer to start chatting.",
   "quickStartFailed": "Something went wrong. Please try again.",
   "download": "Download",
   "modelInstalled": "Installed",
