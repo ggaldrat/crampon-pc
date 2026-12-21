@@ -970,14 +970,15 @@ describe('ChatInput', () => {
     const attachDocs = () =>
       screen.getByText('Add documents or files').closest('button')!
 
-    it('stay available for a model that cannot call tools', () => {
+    // Crampon : l'entrée « documents » n'existe plus.
+    it('is not offered at all', () => {
       selectedModelOverride = {
         id: 'no-tools-model',
         capabilities: ['completion'],
         provider: 'llamacpp',
       }
       renderInput()
-      expect(attachDocs()).not.toBeDisabled()
+      expect(screen.queryByText('Add documents or files')).not.toBeInTheDocument()
     })
   })
  })

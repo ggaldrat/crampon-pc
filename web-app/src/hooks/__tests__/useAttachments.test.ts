@@ -60,7 +60,8 @@ describe('useAttachments', () => {
   it('has the manifest defaults before anything loads', () => {
     const state = useAttachments.getState()
     expect(state).toMatchObject({
-      enabled: true,
+      // Crampon : documents joints coupés.
+      enabled: false,
       maxFileSizeMB: 100,
       retrievalLimit: 3,
       retrievalThreshold: 0.3,

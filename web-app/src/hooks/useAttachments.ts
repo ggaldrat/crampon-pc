@@ -135,7 +135,8 @@ export const useAttachments = create<AttachmentsStore>()((set) => {
     }
   }
   return {
-    enabled: true,
+    // Crampon : pas de documents joints.
+    enabled: false,
     maxFileSizeMB: 100,
     retrievalLimit: 3,
     retrievalThreshold: 0.3,

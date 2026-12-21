@@ -1,4 +1,5 @@
 import TextareaAutosize from 'react-textarea-autosize'
+import { CRAMPON_BUILTIN_TOOLS } from '@/crampon/config'
 import { cn, formatBytes } from '@/lib/utils'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
@@ -2424,6 +2425,8 @@ const ChatInput = memo(function ChatInput({
                               </DropdownMenuItem>
                             )}
                             {/* RAG document attachments - desktop-only via dialog; shown when feature enabled */}
+                            {/* Crampon : pas de documents joints (pas de rag ni de vector-db). */}
+                            {CRAMPON_BUILTIN_TOOLS && (
                             <DropdownMenuItem
                               disabled={isStreaming || ingestingDocs}
                               onClick={() => void handleAttachDocsIngest()}
@@ -2439,6 +2442,7 @@ const ChatInput = memo(function ChatInput({
                                   : 'Add documents or files'}
                               </span>
                             </DropdownMenuItem>
+                            )}
                           </>
                         )}
                         {menuWorkspace && (

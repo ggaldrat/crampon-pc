@@ -97,8 +97,13 @@ if (IS_MACOS) {
   })
 }
 
+/** Crampon : documents joints et recherche dans les documents retirés. */
+const CRAMPON_REMOVED_BUILTINS = ['@janhq/rag-extension', '@janhq/vector-db-extension']
+
 export function getHostBuiltins(
   opts: { mobile?: boolean } = {}
 ): BuiltinExtension[] {
-  return HOST_BUILTINS.filter((b) => (opts.mobile ? b.mobile : true))
+  return HOST_BUILTINS.filter((b) => (opts.mobile ? b.mobile : true)).filter(
+    (b) => !CRAMPON_REMOVED_BUILTINS.includes(b.manifest.name)
+  )
 }
