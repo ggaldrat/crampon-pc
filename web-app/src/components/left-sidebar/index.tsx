@@ -1,6 +1,5 @@
 import { DownloadManagement } from '@/containers/DownloadManegement'
 import { StatusItems } from '@/containers/extensions/StatusItems'
-import { NavCoworkTools } from './NavCoworkTools'
 import { NavHistory } from './NavHistory'
 import { NavMain } from './NavMain'
 import { NavProjects } from './NavProjects'
@@ -18,6 +17,7 @@ import {
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 import { useTitlebarLayout } from '@/stores/titlebar-layout-store'
+import { CramponSidebarLinks } from '@/crampon/SidebarLinks'
 
 export function LeftSidebar() {
   const { open: isLeftPanelOpen } = useLeftPanel()
@@ -41,22 +41,26 @@ export function LeftSidebar() {
       <Sidebar variant="floating" collapsible="offcanvas">
         <SidebarHeader className="flex px-1">
           <div className={cn("flex items-center w-full justify-between", reserveLeft && "justify-end")}>
-            {!reserveLeft && <span className="ml-2 font-medium font-studio">Jan</span>}
+            {!reserveLeft && (
+              <span className="ml-1 flex items-center gap-2 font-semibold text-[15px]">
+                <img src="/images/crampon-logo.svg" alt="" className="size-6 rounded-md" />
+                Crampon
+              </span>
+            )}
             <div className="flex items-center">
               {/* On mobile the page header already hosts the download indicator. */}
               {isLeftPanelOpen && !isMobile && <DownloadManagement />}
               <SidebarTrigger className="text-muted-foreground rounded-full hover:bg-sidebar-foreground/8! -mt-0.5 relative z-50 ml-0.5" />
             </div>
           </div>
-          <NavMain
-            afterSearch={<NavCoworkTools section="artifacts" />}
-            beforeSettings={<NavCoworkTools />}
-          />
+          {/* Crampon : ni Artifacts ni Skills (outils de Jan), maquette v2. */}
+          <NavMain />
         </SidebarHeader>
         <SidebarContent className="mask-b-from-95% mask-t-from-98%">
           <NavProjects />
           <NavHistory />
         </SidebarContent>
+        <CramponSidebarLinks />
         <StatusItems />
         {!isMobile && <SidebarRail />}
       </Sidebar>

@@ -12,6 +12,16 @@ import {
 export type FontSize = '14px' | '15px' | '16px' | '18px' | '20px'
 
 export const ACCENT_COLORS = [
+  // Crampon : une seule teinte, celle du logo piste D (charte commune,
+  // crampon-commun/src/ui.ts). Les teintes de Jan restent pour les anciens
+  // réglages mais ne sont plus proposées.
+  {
+    name: 'Crampon',
+    value: 'crampon',
+    thumb: '#16263d',
+    primary: '#ff6a2b',
+    sidebar: { light: '#16263d', dark: '#16263d' },
+  },
   {
     name: 'Gray',
     value: 'gray',
@@ -92,11 +102,11 @@ export const ACCENT_COLORS = [
 ] as const
 
 export type AccentColorValue = (typeof ACCENT_COLORS)[number]['value']
-const DEFAULT_ACCENT_COLOR: AccentColorValue = 'gray'
+const DEFAULT_ACCENT_COLOR: AccentColorValue = 'crampon'
 
-const applyAccentColorToDOM = (colorValue: string, isDark: boolean) => {
-  const color = ACCENT_COLORS.find((c) => c.value === colorValue)
-  if (!color) return
+const applyAccentColorToDOM = (_colorValue: string, isDark: boolean) => {
+  // Crampon : la charte s'impose, quel que soit le réglage enregistré.
+  const color = ACCENT_COLORS[0]
 
   const root = document.documentElement
   const sidebarColor = isDark ? color.sidebar.dark : color.sidebar.light

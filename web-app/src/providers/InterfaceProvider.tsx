@@ -19,8 +19,8 @@ export function InterfaceProvider() {
 
   // Apply accent color when it changes or theme changes
   useEffect(() => {
-    const color = ACCENT_COLORS.find((c) => c.value === accentColor)
-    if (!color) return
+    // Crampon : la charte s'impose, quel que soit le réglage enregistré.
+    const color = ACCENT_COLORS[0]
 
     const root = document.documentElement
     const sidebarColor = isDark ? color.sidebar.dark : color.sidebar.light

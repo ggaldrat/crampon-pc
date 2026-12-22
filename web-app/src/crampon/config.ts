@@ -49,6 +49,10 @@ export const CRAMPON_REMOVED_NAV = [
   'common:newAgentChat',
   'common:projects.new',
   'common:hub',
+  // Maquette v2 : Settings passe en bas (Model, Settings, About), la
+  // recherche reste au raccourci clavier.
+  'common:search',
+  'common:settings',
 ]
 
 /**

@@ -689,6 +689,13 @@ function SetupScreen() {
                 </div>
 
                 <div className="mt-6">
+                  {currentPage.id === 'welcome' && (
+                    <img
+                      src="/images/crampon-logo.svg"
+                      alt=""
+                      className="mb-4 size-16 rounded-2xl"
+                    />
+                  )}
                   {isSetupPage && (
                     <span
                       className={cn(

@@ -90,7 +90,7 @@
   "coworkSessionUnavailable": "This conversation has nothing to show yet.",
   "deleteSessionTitle": "Delete session?",
   "deleteSessionBody": "\"{{title}}\" and its transcript will be permanently deleted. This can't be undone.",
-  "newChat": "New Chat",
+  "newChat": "New chat",
   "newAgentChat": "New Agent Chat",
   "chats": "Chats",
   "favorites": "Favorites",

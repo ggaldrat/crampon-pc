@@ -7,6 +7,8 @@ export type TokenSpeedMeta = {
   promptSpeed?: number
   tokenCount: number
   durationMs: number
+  /** Crampon : attente totale vue par l'utilisateur, de l'envoi à la fin. */
+  replyMs?: number
 }
 
 /** What a finished step leaves on its message, as `MessageItem` reads it. */
@@ -40,6 +42,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  */
 export function createStepMetadata(stamp?: ExtensionAuthorMetadata) {
   let startedAt: number | undefined
+  const requestedAt = Date.now()
   let tokensPerSecond = 0
   let promptPerSecond = 0
 
@@ -94,6 +97,7 @@ export function createStepMetadata(stamp?: ExtensionAuthorMetadata) {
           promptSpeed: promptPerSecond ? round2(promptPerSecond) : undefined,
           tokenCount: outputTokens,
           durationMs,
+          replyMs: Date.now() - requestedAt,
         },
       }
     },

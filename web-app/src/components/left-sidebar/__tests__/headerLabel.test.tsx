@@ -28,7 +28,7 @@ vi.mock('@/stores/titlebar-layout-store', () => ({
 vi.mock('@/containers/DownloadManegement', () => ({
   DownloadManagement: () => null,
 }))
-vi.mock('../NavCoworkTools', () => ({ NavCoworkTools: () => null }))
+vi.mock('@/crampon/SidebarLinks', () => ({ CramponSidebarLinks: () => null }))
 vi.mock('../NavHistory', () => ({ NavHistory: () => null }))
 vi.mock('../NavMain', () => ({ NavMain: () => null }))
 vi.mock('../NavProjects', () => ({ NavProjects: () => null }))
@@ -55,23 +55,23 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('shows the Jan label on Windows and Linux with window buttons on the right', () => {
+it('shows the Crampon label on Windows and Linux with window buttons on the right', () => {
   render(<LeftSidebar />)
 
-  expect(screen.getByText('Jan')).toBeInTheDocument()
+  expect(screen.getByText('Crampon')).toBeInTheDocument()
 })
 
 // The traffic lights own the top-left on macOS (#8943).
-it('hides the Jan label on macOS', () => {
+it('hides the Crampon label on macOS', () => {
   vi.stubGlobal('IS_MACOS', true)
   render(<LeftSidebar />)
 
-  expect(screen.queryByText('Jan')).not.toBeInTheDocument()
+  expect(screen.queryByText('Crampon')).not.toBeInTheDocument()
 })
 
-it('hides the Jan label when a Linux desktop puts window buttons on the left', () => {
+it('hides the Crampon label when a Linux desktop puts window buttons on the left', () => {
   titlebar.left = ['close', 'minimize', 'maximize']
   render(<LeftSidebar />)
 
-  expect(screen.queryByText('Jan')).not.toBeInTheDocument()
+  expect(screen.queryByText('Crampon')).not.toBeInTheDocument()
 })

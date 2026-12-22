@@ -1845,6 +1845,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const stepMetadata = createStepMetadata(
       author ? extensionAuthorMetadata(author) : undefined
     )
+    const cramponServed = this.cramponPlan?.served ?? []
 
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
@@ -1853,6 +1854,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         const meta = stepMetadata.onPart(part)
         // Crampon : chaque réponse finie sert à l'essai du modèle (crampon/trial).
         if (meta && 'tokenSpeed' in meta) void recordTrialSpeed(modelId, meta.tokenSpeed)
+        // Crampon : ce qui a été servi d'office (Wikipédia, heure d'un lieu)
+        // s'affiche en pastille au-dessus de la réponse, comme un outil.
+        if ((part.type === 'start' || part.type === 'finish') && cramponServed.length > 0) {
+          return { ...(meta ?? {}), cramponServed } as unknown as typeof meta
+        }
         return meta
       },
       onError: (error) => {

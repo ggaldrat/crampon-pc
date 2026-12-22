@@ -44,6 +44,8 @@ import { PING_OPEN, PING_CLOSE, isSystemNotice } from '@/lib/coworkPing'
 import { EditMessageDialog } from '@/containers/dialogs/EditMessageDialog'
 import { DeleteMessageDialog } from '@/containers/dialogs/DeleteMessageDialog'
 import TokenSpeedIndicator from '@/containers/TokenSpeedIndicator'
+import { CramponServedChips } from '@/crampon/ToolChips'
+import type { ServedTool } from '@crampon/commun'
 import { extractFilesFromPrompt, FileMetadata } from '@/lib/fileMetadata'
 import { Button } from '@/components/ui/button'
 import { PromptProgress } from '@/components/PromptProgress'
@@ -679,7 +681,17 @@ export const MessageItem = memo(
       >
         {/* Render message parts. A turn alternates collapsed traces with
             answer paragraphs, and with no gap the two read as one block. */}
-        <div className="flex flex-col gap-3">{renderedParts}</div>
+        <div className="flex flex-col gap-3">
+          {message.role === 'assistant' && (
+            <CramponServedChips
+              served={
+                (message.metadata as { cramponServed?: ServedTool[] } | undefined)
+                  ?.cramponServed
+              }
+            />
+          )}
+          {renderedParts}
+        </div>
 
         {message.role === 'assistant' &&
           !isStreaming &&

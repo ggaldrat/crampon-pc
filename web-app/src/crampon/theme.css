@@ -1,0 +1,77 @@
+/*
+ * Crampon : charte commune du téléphone et du PC (maquette v2 du 22/12/2026,
+ * valeurs dans crampon-commun/src/ui.ts). Bleu nuit pour le cadre, glace pour
+ * les pastilles, orange pour les actions seulement.
+ */
+:root {
+  --background: #f5f8fb;
+  --foreground: #0f1a2c;
+  --card: #ffffff;
+  --card-foreground: #0f1a2c;
+  --popover: #ffffff;
+  --popover-foreground: #0f1a2c;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0f6;
+  --secondary-foreground: #16263d;
+  --muted: #eaf0f6;
+  --muted-foreground: #52657d;
+  --accent: #eaf0f6;
+  --accent-foreground: #16263d;
+  --border: #dde5ee;
+  --input: #dde5ee;
+  --ring: #9fb8cf;
+}
+
+.dark {
+  --background: #0b1422;
+  --foreground: #e8f0f8;
+  --card: #16263d;
+  --card-foreground: #e8f0f8;
+  --popover: #16263d;
+  --popover-foreground: #e8f0f8;
+  --primary-foreground: #ffffff;
+  --secondary: #1d3150;
+  --secondary-foreground: #e8f0f8;
+  --muted: #1d3150;
+  --muted-foreground: #9fb8cf;
+  --accent: #1d3150;
+  --accent-foreground: #e8f0f8;
+  --border: #253a57;
+  --input: #253a57;
+  --ring: #52657d;
+}
+
+/* Barre latérale bleu nuit dans les deux thèmes : on y redéfinit les couleurs
+   de texte pour tout ce qu'elle contient. */
+[data-sidebar='sidebar'] {
+  background: #16263d !important;
+  background-image: none !important;
+  color: #e8f0f8;
+  --foreground: #e8f0f8;
+  --background: #16263d;
+  --muted-foreground: #9fb8cf;
+  --sidebar-foreground: #e8f0f8;
+  --sidebar-accent: rgb(219 233 246 / 14%);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(219 233 246 / 15%);
+  --border: rgb(219 233 246 / 15%);
+  --accent: rgb(219 233 246 / 14%);
+  --accent-foreground: #ffffff;
+}
+
+/* « + New chat » : le bouton d'action orange de la maquette. */
+[data-sidebar='sidebar'] [data-testid='new-chat-button'] {
+  background: #ff6a2b;
+  color: #ffffff;
+  font-weight: 600;
+  justify-content: center;
+  margin: 4px 0 6px;
+}
+[data-sidebar='sidebar'] [data-testid='new-chat-button']:hover {
+  background: #d9531a;
+  color: #ffffff;
+}
+[data-sidebar='sidebar'] [data-testid='new-chat-button'] svg,
+[data-sidebar='sidebar'] [data-testid='new-chat-button'] kbd {
+  color: #ffffff;
+}

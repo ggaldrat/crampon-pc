@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import type { ComponentProps, ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -32,6 +32,7 @@ vi.mock('@/components/ui/sidebar', () => {
     Sidebar: Box,
     SidebarContent: Box,
     SidebarHeader: Box,
+    SidebarFooter: Box,
     SidebarMenu: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
     SidebarMenuItem: ({ children }: { children: ReactNode }) => <li>{children}</li>,
     SidebarMenuButton: (props: ComponentProps<'button'> & { asChild?: boolean; isActive?: boolean }) => {
@@ -60,36 +61,13 @@ it('renders one sidebar: navigation, projects and a single history, with no tab 
   expect(screen.queryByRole('link', { name: 'common:home' })).not.toBeInTheDocument()
 })
 
-it('offers Artifacts and Skills on every build', () => {
+it('suit la maquette v2 : New chat en haut, Model, Settings, About en bas', () => {
   render(<LeftSidebar />)
-  expect(screen.getByTestId('nav-artifacts')).toBeInTheDocument()
-  expect(screen.getByTestId('nav-customize')).toBeInTheDocument()
-})
-
-it('places Artifacts and Skills without replacing the rest of the navigation', () => {
-  render(<LeftSidebar />)
-  expect(screen.getByTestId('nav-artifacts')).toBeInTheDocument()
-  expect(screen.getByTestId('nav-customize')).toHaveTextContent('common:skills')
-  expect(screen.queryByText('common:customize')).not.toBeInTheDocument()
-  const artifacts = screen.getByTestId('nav-artifacts')
-  expect(screen.getByText('common:search').compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  // Crampon : pas de Hub ; Settings reste après Artifacts.
-  expect(screen.queryByText('common:hub')).not.toBeInTheDocument()
-  expect(artifacts.compareDocumentPosition(screen.getByText('common:settings')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(screen.getByText('common:newChat')).toBeInTheDocument()
-  expect(screen.getByText('Chats and tasks')).toBeInTheDocument()
-})
-
-it('inserts Skills directly before Settings as a menu row and opens its dialog', () => {
-  render(<LeftSidebar />)
-  const skills = screen.getByRole('button', { name: 'common:skills' })
-  const row = skills.closest('li')!
-  expect(row.nextElementSibling).toHaveTextContent('common:settings')
-  expect(row.parentElement?.tagName).toBe('UL')
-  expect(document.querySelector('ul ul')).not.toBeInTheDocument()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  fireEvent.click(skills)
-  expect(screen.getByRole('dialog')).toBeInTheDocument()
-  fireEvent.click(screen.getByText('Close skills'))
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByTestId('new-chat-button')).toHaveTextContent('common:newChat')
+  for (const gone of ['common:search', 'common:settings', 'common:hub', 'common:skills']) {
+    expect(screen.queryByText(gone)).not.toBeInTheDocument()
+  }
+  expect(screen.queryByTestId('nav-artifacts')).not.toBeInTheDocument()
+  const links = screen.getAllByRole('link').map((a) => a.textContent)
+  expect(links).toEqual(['Model', 'Settings', 'About'])
 })

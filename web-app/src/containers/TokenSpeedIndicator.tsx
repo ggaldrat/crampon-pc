@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { toNumber } from '@/utils/number'
 import { Gauge } from 'lucide-react'
+import { formatReplyMeta } from '@crampon/commun'
 import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import {
   Popover,
@@ -19,6 +20,7 @@ interface TokenSpeedMeta {
   promptSpeed?: number
   tokenCount?: number
   durationMs?: number
+  replyMs?: number
 }
 
 interface TokenSpeedIndicatorProps {
@@ -93,18 +95,9 @@ export const TokenSpeedIndicator = memo(
               column (small window, Cowork's docked rail) they give way to the
               compact gauge rather than wrapping it, so the numbers stay one
               click away. Queries the footer's @container. */}
-          <div className="flex items-center gap-2 text-muted-foreground text-sm @max-md:hidden">
-            {displaySpeed > 0 && (
-              <div className="flex items-center gap-1">
-                <Gauge size={16} />
-                <span>{displaySpeed} tokens/s</span>
-              </div>
-            )}
-            {displayTokenCount > 0 && (
-              <span className="text-muted-foreground">
-                ({displayTokenCount} tokens)
-              </span>
-            )}
+          {/* Crampon : « 48 s · 5 tok/s », comme sur le téléphone. */}
+          <div className="flex items-center gap-2 text-muted-foreground text-xs @max-md:hidden">
+            <span>{formatReplyMeta(persisted?.replyMs, rawSpeed)}</span>
           </div>
           <div className="hidden @max-md:flex">{compact}</div>
         </>

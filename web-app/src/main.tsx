@@ -10,6 +10,7 @@ import {
 import { installConsoleLogForwarding } from '@/services/app/console-logger'
 
 import './index.css'
+import './crampon/theme.css'
 
 // Mobile-specific viewport and styling setup
 const setupMobileViewport = () => {

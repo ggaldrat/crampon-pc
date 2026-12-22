@@ -21,6 +21,7 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useCoTDuration } from '@/hooks/useCoTDuration'
 import { segmentReasoningSteps } from '@/lib/reasoning'
 import { ToolCallCard } from './ToolCallCard'
+import { cramponTraceTitle } from '@/crampon/traceTitle'
 import { CONTENT_TYPE, isToolPart, type PartEntry } from './types'
 
 export type ChainOfThoughtGroupProps = {
@@ -79,6 +80,11 @@ export const ChainOfThoughtGroup = memo(
     if (entries.length === 0) return null
 
     const hasTools = entries.some((e) => isToolPart(e.part))
+    // Crampon : une trace faite seulement d'outils de Crampon se résume en
+    // pastille (« Calculator · 80 * 15% = 12 »), pas en « Worked for 18s ».
+    const cramponTitle = cramponTraceTitle(
+      entries.filter((e) => isToolPart(e.part)).map((e) => e.part)
+    )
 
     const lastEntryIndex = entries[entries.length - 1].index
     const groupIsStreaming = isStreaming && lastEntryIndex === totalParts - 1
@@ -301,6 +307,7 @@ export const ChainOfThoughtGroup = memo(
               : t('chat:reasoning.thinking')
           }
           completedVariant={hasTools ? 'worked' : 'thought'}
+          title={cramponTitle}
           navDirection={
             groupIsStreaming ? (isExtended ? 'left' : 'right') : undefined
           }
