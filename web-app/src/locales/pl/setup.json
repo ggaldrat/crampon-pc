@@ -1,6 +1,5 @@
 {
   "welcome": "Witaj w Crampon",
-  "description": "Aby rozpocząć, szybko uruchom Crampon Model lub wybierz własnego dostawcę lokalnego lub zdalnego",
   "descriptionWeb": "Aby rozpocząć, musisz połączyć się z modelem w chmurze przy użyciu klucza API",
   "quickStart": "Szybki start z Crampon Model",
   "quickStartDescription": "Nie wymaga konfiguracji",

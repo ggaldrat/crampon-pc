@@ -46,6 +46,8 @@ vi.mock('@/components/ui/sidebar', () => {
     useSidebar: () => ({ isMobile: false, setOpenMobile: vi.fn(), closeMobileForNavigation: vi.fn() }),
   }
 })
+vi.mock('@/crampon/ModelDialog', () => ({ CramponModelDialog: () => null }))
+vi.mock('@/crampon/AboutDialog', () => ({ CramponAboutDialog: () => null }))
 vi.mock('@/components/animated-icon/animated-lucide', () => ({
   AnimatedLucideIcon: () => null,
 }))
@@ -61,13 +63,14 @@ it('renders one sidebar: navigation, projects and a single history, with no tab 
   expect(screen.queryByRole('link', { name: 'common:home' })).not.toBeInTheDocument()
 })
 
-it('suit la maquette v2 : New chat en haut, Model, Settings, About en bas', () => {
+it('suit la maquette v2 : New chat en haut, Model et About en bas, pas de réglages', () => {
   render(<LeftSidebar />)
   expect(screen.getByTestId('new-chat-button')).toHaveTextContent('common:newChat')
   for (const gone of ['common:search', 'common:settings', 'common:hub', 'common:skills']) {
     expect(screen.queryByText(gone)).not.toBeInTheDocument()
   }
   expect(screen.queryByTestId('nav-artifacts')).not.toBeInTheDocument()
-  const links = screen.getAllByRole('link').map((a) => a.textContent)
-  expect(links).toEqual(['Model', 'Settings', 'About'])
+  expect(screen.getByRole('button', { name: 'Model' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument()
+  expect(screen.queryByText('Settings')).not.toBeInTheDocument()
 })

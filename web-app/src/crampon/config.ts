@@ -36,6 +36,9 @@ export const CRAMPON_REMOVED_PATHS: string[] = [
   '/local-api-server',
   '/settings/extensions',
   '/settings/model-providers-remote',
+  // Tous les réglages cachés (22/12/2026) : Model et About ouvrent des
+  // fenêtres (SidebarLinks), le reste renvoie vers l'accueil.
+  '/settings',
   ...CRAMPON_REMOVED_SETTINGS,
 ]
 

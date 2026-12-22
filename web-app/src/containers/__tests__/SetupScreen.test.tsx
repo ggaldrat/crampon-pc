@@ -158,33 +158,9 @@ const renderSetup = async () => {
   return utils
 }
 
-/** Passes the welcome gate, which is where the flow now begins. */
-const start = async () => {
-  await act(async () => {
-    fireEvent.click(screen.getByText('setup:startSetup'))
-  })
-}
-
-const renderStarted = async () => {
-  const utils = await renderSetup()
-  await start()
-  return utils
-}
-
-/** Advances past the llama.cpp setup page, which never auto-advances. */
-const continueSetup = async () => {
-  await act(async () => {
-    fireEvent.click(
-      screen.getByText(/setup:(continueStep|continueAnyway|skipStep)/)
-    )
-  })
-}
-
-const renderPastSetup = async () => {
-  const utils = await renderStarted()
-  await continueSetup()
-  return utils
-}
+// Crampon : une seule page (accueil expéditif, 22/12/2026).
+const renderStarted = renderSetup
+const renderPastSetup = renderSetup
 
 const currentPage = () =>
   screen.getByTestId('setup-wizard').getAttribute('data-page')
@@ -240,303 +216,38 @@ describe('SetupScreen', () => {
     await renderStarted()
     expect(screen.queryByText('Hey, welcome to Jan!')).not.toBeInTheDocument()
     expect(screen.queryByText('Recommended model')).not.toBeInTheDocument()
-    expect(screen.queryByText('Download')).not.toBeInTheDocument()
   })
 
-  describe('welcome gate', () => {
-    it('opens on the welcome page', async () => {
+  describe('single card', () => {
+    it('provisions the engine on mount, without a page of its own', async () => {
       await renderSetup()
-
-      expect(currentPage()).toBe('welcome')
-      expect(screen.getByText('setup:welcomeTitle')).toBeInTheDocument()
-      expect(screen.getByText('setup:startSetup')).toBeInTheDocument()
-    })
-
-    // The first page is an invitation, not a progress report: nothing is probed
-    // until the user asks for it.
-    it('probes nothing until the user starts', async () => {
-      await renderSetup()
-
-      expect(hoisted.verifyGpuOffloadMock).not.toHaveBeenCalled()
-      expect(hoisted.verifyEmbeddingModelMock).not.toHaveBeenCalled()
-      expect(hoisted.getHardwareInfoMock).not.toHaveBeenCalled()
-    })
-
-    it('begins the checks on start', async () => {
-      await renderSetup()
-      await start()
-
-      expect(hoisted.verifyGpuOffloadMock).toHaveBeenCalled()
-      expect(hoisted.verifyEmbeddingModelMock).not.toHaveBeenCalled()
-    })
-
-    // The engine's own provisioning is hundreds of megabytes. It used to run at
-    // app launch regardless, which made asking pointless.
-    it('does not provision the engine until the user starts', async () => {
-      await renderSetup()
-
-      expect(hoisted.startEngineSetupMock).not.toHaveBeenCalled()
-    })
-
-    it('provisions the engine on start', async () => {
-      await renderSetup()
-      await start()
-
       expect(hoisted.startEngineSetupMock).toHaveBeenCalledTimes(1)
+      expect(currentPage()).toBe('model')
     })
 
-    it('does not offer the model download yet', async () => {
+    it('shows the logo, the tagline and the Best for badge', async () => {
       await renderSetup()
-
-      expect(screen.queryByTestId('setup-model-card')).not.toBeInTheDocument()
-      expect(screen.queryByText('setup:download')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('GPU badge', () => {
-    const holdSetupPage = () =>
-      hoisted.verifyEmbeddingModelMock.mockResolvedValue({
-        status: 'ok',
-        pending: true,
-      })
-
-    it('names the GPU when offload is confirmed', async () => {
-      holdSetupPage()
-
-      await renderStarted()
-
-      expect(currentPage()).toBe('setup')
-      expect(screen.getByTestId('setup-gpu-badge').textContent).toContain(
-        'setup:badgeGpu'
-      )
+      expect(screen.getByText('Private AI, on this computer.')).toBeInTheDocument()
+      expect(screen.getByText('Best for this computer')).toBeInTheDocument()
+      expect(screen.getByText('Jan Model')).toBeInTheDocument()
+      expect(screen.getByText('2 GB')).toBeInTheDocument()
     })
 
-    // A GPU build that found no device runs on the CPU regardless of its name,
-    // so the device count decides rather than the backend label.
-    it('says CPU when a GPU build sees no device', async () => {
-      holdSetupPage()
+    it('shows dependency install advice inline', async () => {
       hoisted.verifyGpuOffloadMock.mockResolvedValue({
         status: 'warning',
-        backend: 'linux-cuda-12-common_cpus-x64',
+        backend: 'linux-vulkan',
         gpuExpected: true,
         engineDeviceCount: 0,
-        reason: 'runtimeUnreachable',
+        problem: 'missingLibraries',
+        missingLibraries: ['libvulkan.so.1'],
       })
-
-      await renderStarted()
-
-      expect(screen.getByTestId('setup-gpu-badge').textContent).toContain(
-        'setup:badgeCpu'
-      )
-    })
-
-    it('says CPU for a CPU-only build', async () => {
-      holdSetupPage()
-      hoisted.getHardwareInfoMock.mockResolvedValue({
-        cpu: { name: 'Ryzen 7 5800X' },
-        gpus: [],
-      })
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'ok',
-        backend: 'linux-common_cpus-x64',
-        gpuExpected: false,
-        engineDeviceCount: 0,
-      })
-
-      await renderStarted()
-
-      expect(screen.getByTestId('setup-gpu-badge').textContent).toContain(
-        'setup:badgeCpu'
-      )
-    })
-
-    // Neither answer is known until the engine has a backend.
-    it('stays undecided while the engine is still setting up', async () => {
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'ok',
-        backend: '',
-        gpuExpected: false,
-        engineDeviceCount: 0,
-        pending: true,
-      })
-
-      await renderStarted()
-
-      expect(screen.getByTestId('setup-gpu-badge').textContent).toContain(
-        'setup:badgeGpuUnknown'
+      await renderSetup()
+      await waitFor(() =>
+        expect(screen.getByTestId('setup-page-warning')).toBeInTheDocument()
       )
     })
   })
-
-  describe('one page at a time', () => {
-    it('shows only the current page', async () => {
-      await renderPastSetup()
-
-      expect(currentPage()).toBe('model')
-      // Settled check pages are gone rather than stacked above this one.
-      expect(screen.queryByText('setup:stageSetup')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('setup-gpu-badge')).not.toBeInTheDocument()
-    })
-
-    it('holds the setup page while the engine is still setting up', async () => {
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'ok',
-        backend: '',
-        gpuExpected: false,
-        engineDeviceCount: 0,
-        pending: true,
-      })
-
-      await renderStarted()
-
-      expect(currentPage()).toBe('setup')
-      expect(screen.getByText('setup:checkEnginePreparing')).toBeInTheDocument()
-    })
-
-    it('holds the setup page while the embedding check is pending', async () => {
-      hoisted.verifyEmbeddingModelMock.mockResolvedValue({
-        status: 'ok',
-        pending: true,
-      })
-
-      await renderStarted()
-
-      expect(currentPage()).toBe('setup')
-    })
-
-    it('reports position within the flow', async () => {
-      await renderStarted()
-      expect(screen.getByTestId('setup-step-counter')).toBeInTheDocument()
-    })
-
-    // Auto-advancing skipped this page whenever the engine was already
-    // installed, hiding the GPU badge.
-    it('does not advance past the setup page on its own', async () => {
-      await renderStarted()
-
-      expect(currentPage()).toBe('setup')
-      expect(screen.getByTestId('setup-gpu-badge')).toBeInTheDocument()
-    })
-
-    it('offers Continue once the setup work is done', async () => {
-      await renderStarted()
-
-      expect(screen.getByText('setup:continueStep')).toBeInTheDocument()
-    })
-
-    it('offers a skip while the setup work is still running', async () => {
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'ok',
-        backend: '',
-        gpuExpected: false,
-        engineDeviceCount: 0,
-        pending: true,
-      })
-
-      await renderStarted()
-
-      expect(screen.getByText('setup:skipStep')).toBeInTheDocument()
-    })
-
-    // An engine page can sit for the length of a backend download, so waiting
-    // must never be the only option.
-    it('lets the user skip a page that is still running', async () => {
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'ok',
-        backend: '',
-        gpuExpected: false,
-        engineDeviceCount: 0,
-        pending: true,
-      })
-
-      await renderStarted()
-      expect(currentPage()).toBe('setup')
-
-      fireEvent.click(screen.getByText('setup:skipStep'))
-
-      expect(currentPage()).toBe('model')
-    })
-  })
-
-  describe('warnings', () => {
-    const armEngineWarning = () =>
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'warning',
-        backend: 'linux-cuda-12-common_cpus-x64',
-        gpuExpected: true,
-        engineDeviceCount: 0,
-        reason: 'runtimeUnreachable',
-        error: 'device probe exploded',
-      })
-
-    it('holds the page that warned', async () => {
-      armEngineWarning()
-
-      await renderStarted()
-
-      expect(currentPage()).toBe('setup')
-      expect(
-        screen.getByText('setup:checkEngineRuntimeUnreachable')
-      ).toBeInTheDocument()
-      expect(screen.getByTestId('setup-page-warning')).toBeInTheDocument()
-    })
-
-    it('advances past it on Continue', async () => {
-      armEngineWarning()
-
-      await renderStarted()
-      fireEvent.click(screen.getByText('setup:continueAnyway'))
-
-      expect(currentPage()).toBe('model')
-    })
-
-    it('offers a re-run of the checks', async () => {
-      armEngineWarning()
-
-      await renderStarted()
-      await act(async () => {
-        fireEvent.click(screen.getByText('setup:retryChecks'))
-      })
-
-      expect(hoisted.verifyGpuOffloadMock).toHaveBeenCalledTimes(2)
-    })
-
-    it('exposes the raw failure detail behind a disclosure', async () => {
-      armEngineWarning()
-
-      await renderStarted()
-      expect(screen.queryByText(/device probe exploded/)).not.toBeInTheDocument()
-
-      fireEvent.click(screen.getByText('setup:showDetails'))
-
-      expect(screen.getByText(/device probe exploded/)).toBeInTheDocument()
-    })
-
-    it('shows dependency install advice inline instead of as a dialog', async () => {
-      hoisted.verifyGpuOffloadMock.mockResolvedValue({
-        status: 'warning',
-        backend: 'linux-cuda-12-common_cpus-x64',
-        gpuExpected: true,
-        engineDeviceCount: 0,
-        reason: 'missingLibrary',
-        missingLibraries: ['libnccl.so.2'],
-      })
-
-      await renderStarted()
-
-      expect(screen.getByTestId('dependency-advice')).toBeInTheDocument()
-    })
-
-    it('shows no advice when no libraries are named', async () => {
-      armEngineWarning()
-
-      await renderStarted()
-
-      expect(screen.queryByTestId('dependency-advice')).not.toBeInTheDocument()
-    })
-  })
-
-  // Crampon : plus de page de consentement (aucune mesure d'audience).
 
   describe('model page', () => {
     it('offers exactly one model card', async () => {
@@ -557,13 +268,13 @@ describe('SetupScreen', () => {
       await renderPastSetup()
 
       expect(screen.getByTestId('setup-model-card')).toContainElement(
-        screen.getByText('setup:download')
+        screen.getByTestId('setup-download')
       )
     })
 
     it('downloads from the card action', async () => {
       await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:download'))
+      fireEvent.click(screen.getByTestId('setup-download'))
 
       await waitFor(() =>
         expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledWith(
@@ -590,8 +301,8 @@ describe('SetupScreen', () => {
 
       await renderPastSetup()
 
-      expect(screen.queryByText('setup:download')).not.toBeInTheDocument()
-      expect(screen.getByText('25%')).toBeInTheDocument()
+      expect(screen.queryByTestId('setup-download')).not.toBeInTheDocument()
+      expect(screen.getByText('Downloading · 25%')).toBeInTheDocument()
     })
 
     // Crampon : pas de Hub.
@@ -604,7 +315,7 @@ describe('SetupScreen', () => {
       hoisted.janModel = null
       const { rerender } = await renderPastSetup()
 
-      fireEvent.click(screen.getByText('setup:download'))
+      fireEvent.click(screen.getByTestId('setup-download'))
       expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
 
       hoisted.janModel = sampleModel
@@ -626,7 +337,7 @@ describe('SetupScreen', () => {
     it('shows an error toast when the queued download loses its metadata', async () => {
       hoisted.janModel = null
       const { rerender } = await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:download'))
+      fireEvent.click(screen.getByTestId('setup-download'))
 
       hoisted.metadataError = new Error('fail')
       await act(async () => {
@@ -639,21 +350,6 @@ describe('SetupScreen', () => {
     it('does not start a download on its own', async () => {
       await renderPastSetup()
       expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
-    })
-  })
-
-  // Answering consent used to remove its page from the flow, renumbering the
-  // remaining steps under the user.
-  describe('step numbering', () => {
-    // Crampon : toujours trois pages, il n'y a plus de consentement à demander.
-    it('counts three pages even when consent would be pending', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderSetup()
-
-      expect(
-        screen.getByTestId('setup-wizard').querySelectorAll('span.h-1').length
-      ).toBe(3)
     })
   })
 
@@ -697,27 +393,5 @@ describe('SetupScreen', () => {
       expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
     })
 
-    // A warning was its own page and was passed deliberately, so it must not
-    // also block the exit.
-    it('completes after an acknowledged warning', async () => {
-      hoisted.verifyEmbeddingModelMock.mockResolvedValue({
-        status: 'warning',
-        modelId: 'sentence-transformer-mini',
-        problem: 'empty',
-      })
-
-      await renderStarted()
-      expect(currentPage()).toBe('setup')
-      await continueSetup()
-      expect(currentPage()).toBe('model')
-
-      await act(async () => {
-        await hoisted.eventHandlers['onModelImported']({
-          modelId: 'jan-q4_k_m',
-        })
-      })
-
-      await waitFor(() => expect(hoisted.navigateMock).toHaveBeenCalled())
-    })
   })
 })

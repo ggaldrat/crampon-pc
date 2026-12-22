@@ -1,6 +1,5 @@
 {
   "welcome": "Bienvenue sur Crampon",
-  "description": "Téléchargez le modèle choisi pour cet ordinateur pour commencer à discuter.",
   "descriptionWeb": "Pour commencer, vous devrez vous connecter à un modèle cloud à l'aide d'une clé API",
   "quickStart": "Démarrage rapide avec Crampon Model",
   "quickStartDescription": "Aucune configuration requise",

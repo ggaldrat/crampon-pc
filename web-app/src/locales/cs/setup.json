@@ -1,6 +1,5 @@
 {
   "welcome": "Vítejte v Crampon",
-  "description": "Chcete-li začít, rychle spusťte Crampon Model nebo si vyberte vlastního místního nebo vzdáleného poskytovatele",
   "descriptionWeb": "Chcete-li začít, budete se muset připojit ke cloudovému modelu pomocí klíče API",
   "quickStart": "Rychlý start s Crampon Model",
   "quickStartDescription": "Není potřeba žádné nastavení",

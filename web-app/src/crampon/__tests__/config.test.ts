@@ -14,6 +14,10 @@ describe('Crampon : pages retirées', () => {
       '/settings/web-search',
       '/settings/extensions/jan.rag',
       '/settings/claude-code',
+      // tous les réglages cachés (22/12/2026)
+      '/settings/general',
+      '/settings/hardware',
+      '/settings/providers/llamacpp',
     ]) {
       expect(isCramponRemovedPath(p)).toBe(true)
     }
@@ -23,14 +27,11 @@ describe('Crampon : pages retirées', () => {
     for (const p of [
       '/',
       '/threads/t1',
-      '/settings/general',
-      '/settings/hardware',
-      '/settings/mcp-servers',
-      '/settings/providers/llamacpp',
       '/logs',
       '/system-monitor',
       // un préfixe ne doit pas attraper une page voisine
       '/hubble',
+      '/settingsx',
     ]) {
       expect(isCramponRemovedPath(p)).toBe(false)
     }

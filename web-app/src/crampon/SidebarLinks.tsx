@@ -1,45 +1,45 @@
-import { Link } from '@tanstack/react-router'
-import { Cpu, Info, Settings } from 'lucide-react'
+import { useState } from 'react'
+import { Cpu, Info } from 'lucide-react'
 import { UI_TEXT } from '@crampon/commun'
-import { route } from '@/constants/routes'
 import {
   SidebarFooter,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { CramponModelDialog } from './ModelDialog'
+import { CramponAboutDialog } from './AboutDialog'
 
 /**
- * Bas de la barre latérale, comme le tiroir du téléphone (maquette v2) :
- * Model, Settings, About.
+ * Bas de la barre latérale, comme le tiroir du téléphone : Model, About.
+ * Les réglages sont cachés (décision du 22/12/2026).
  */
-const LINKS = [
-  {
-    label: UI_TEXT.model,
-    icon: Cpu,
-    to: route.settings.providers,
-    params: { providerName: 'llamacpp' },
-  },
-  { label: UI_TEXT.settings, icon: Settings, to: route.settings.general },
-  { label: UI_TEXT.about, icon: Info, to: route.settings.general, hash: 'about' },
-] as const
-
 export function CramponSidebarLinks() {
+  const [open, setOpen] = useState<'model' | 'about' | null>(null)
+  const links = [
+    { id: 'model' as const, label: UI_TEXT.model, icon: Cpu },
+    { id: 'about' as const, label: UI_TEXT.about, icon: Info },
+  ]
   return (
     <SidebarFooter className="border-t border-sidebar-border px-1 pt-2">
       <SidebarMenu>
-        {LINKS.map(({ label, icon: Icon, ...link }) => (
-          <SidebarMenuItem key={label}>
-            <SidebarMenuButton asChild>
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              <Link {...(link as any)}>
-                <Icon className="size-4 shrink-0 text-foreground/70" />
-                <span className="min-w-0 truncate leading-5">{label}</span>
-              </Link>
+        {links.map(({ id, label, icon: Icon }) => (
+          <SidebarMenuItem key={id}>
+            <SidebarMenuButton onClick={() => setOpen(id)}>
+              <Icon className="size-4 shrink-0 text-foreground/70" />
+              <span className="min-w-0 truncate leading-5">{label}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
+      <CramponModelDialog
+        open={open === 'model'}
+        onOpenChange={(o) => setOpen(o ? 'model' : null)}
+      />
+      <CramponAboutDialog
+        open={open === 'about'}
+        onOpenChange={(o) => setOpen(o ? 'about' : null)}
+      />
     </SidebarFooter>
   )
 }

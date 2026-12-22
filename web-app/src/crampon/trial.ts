@@ -12,9 +12,18 @@ import { i18n } from '@/i18n/react-i18next-compat'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useCramponModel } from './useCramponModel'
 import { pickModel, toCatalogModel, type PcRules } from './rules'
+import {
+  addSpeedSample,
+  MIN_SPEED,
+  SPEED_MIN_TOKENS,
+  SPEED_SAMPLES,
+  tooSlow,
+} from '@crampon/commun'
+import { cramponReport } from './reports'
 
-export const MIN_TOKENS = 20
-export const SAMPLES = 3
+// Règle commune au téléphone et au PC (code commun, speed.ts).
+export const MIN_TOKENS = SPEED_MIN_TOKENS
+export const SAMPLES = SPEED_SAMPLES
 
 type TrialState = {
   speeds: Record<string, number[]>
@@ -31,12 +40,6 @@ export const useCramponTrial = create<TrialState>()(
   })
 )
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
-}
-
 /** La clé des règles dont le fichier donne cet identifiant de modèle. */
 export function ruleKeyFor(rules: PcRules, modelId: string): string | null {
   for (const [key, m] of Object.entries(rules.models)) {
@@ -50,10 +53,12 @@ export async function recordTrialSpeed(
   modelId: string | undefined,
   speed: { tokenSpeed: number; tokenCount: number }
 ): Promise<void> {
-  if (!modelId || speed.tokenCount < MIN_TOKENS || !(speed.tokenSpeed > 0)) return
+  if (!modelId) return
   const trial = useCramponTrial.getState()
   if (trial.offered.includes(modelId)) return
-  const list = [...(trial.speeds[modelId] ?? []), speed.tokenSpeed].slice(-SAMPLES)
+  const before = trial.speeds[modelId] ?? []
+  const list = addSpeedSample(before, speed.tokenSpeed, speed.tokenCount)
+  if (list === before) return
   useCramponTrial.setState({ speeds: { ...trial.speeds, [modelId]: list } })
   if (list.length < SAMPLES) return
 
@@ -62,13 +67,20 @@ export async function recordTrialSpeed(
   const { rules, machine } = useCramponModel.getState()
   if (!rules || !machine) return
   const key = ruleKeyFor(rules, modelId)
-  const speedNow = median(list)
+  const speedNow = tooSlow(list, rules.min_tg_tok_s ?? MIN_SPEED.computer)
   // Un modèle importé à la main n'est pas jugé : il n'est pas dans les règles.
-  if (!key || speedNow >= rules.min_tg_tok_s) return
+  if (!key || speedNow === null) return
 
   const excluded = [...new Set([...useCramponTrial.getState().excluded, key])]
   useCramponTrial.setState((s) => ({ offered: [...s.offered, modelId], excluded }))
   const next = pickModel(rules, machine, excluded)
+  cramponReport('speed_slow', {
+    model: modelId,
+    speeds: list,
+    median: speedNow,
+    threshold: rules.min_tg_tok_s,
+    proposed: next?.key ?? null,
+  })
   if (!next) return
   const option = toCatalogModel(next.model).quants![0]
   toast(
@@ -84,10 +96,15 @@ export async function recordTrialSpeed(
       duration: Infinity,
       action: {
         label: i18n.t('common:crampon.trial.slowDownload'),
-        onClick: () =>
-          getServiceHub().models().pullModelWithMetadata(option.model_id, option.path, undefined, undefined, true),
+        onClick: () => {
+          cramponReport('speed_choice', { model: modelId, choice: 'switch', next: option.model_id })
+          void getServiceHub().models().pullModelWithMetadata(option.model_id, option.path, undefined, undefined, true)
+        },
       },
-      cancel: { label: i18n.t('common:crampon.trial.slowKeep'), onClick: () => {} },
+      cancel: {
+        label: i18n.t('common:crampon.trial.slowKeep'),
+        onClick: () => cramponReport('speed_choice', { model: modelId, choice: 'keep' }),
+      },
     }
   )
 }

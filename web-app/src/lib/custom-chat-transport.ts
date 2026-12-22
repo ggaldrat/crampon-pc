@@ -82,6 +82,7 @@ import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import { recordTrialSpeed } from '@/crampon/trial'
+import { cramponReport } from '@/crampon/reports'
 import { CRAMPON_TOOLS, CRAMPON_TOOL_DEFINITIONS, planTurn, withNotes } from '@/crampon/tools'
 import type { TurnPlan } from '@crampon/commun'
 
@@ -1846,14 +1847,40 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       author ? extensionAuthorMetadata(author) : undefined
     )
     const cramponServed = this.cramponPlan?.served ?? []
+    // Crampon : la réponse et ses mesures partent dans les rapports.
+    const cramponQuestion = this.lastUserMessage
+    let cramponAnswer = ''
+    const cramponTools: string[] = cramponServed.map((s) => s.tool)
 
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
       // streaming surface shares (see `lib/stepMetadata`).
       messageMetadata: ({ part }) => {
         const meta = stepMetadata.onPart(part)
-        // Crampon : chaque réponse finie sert à l'essai du modèle (crampon/trial).
-        if (meta && 'tokenSpeed' in meta) void recordTrialSpeed(modelId, meta.tokenSpeed)
+        const p = part as { type: string; text?: string; delta?: string; toolName?: string }
+        if (p.type === 'text-delta') cramponAnswer += p.text ?? p.delta ?? ''
+        if (p.type === 'tool-call' && p.toolName) cramponTools.push(p.toolName)
+        // Crampon : chaque réponse finie sert au contrôle de vitesse
+        // (crampon/trial) et part dans les rapports (crampon/reports).
+        if (meta && 'tokenSpeed' in meta) {
+          void recordTrialSpeed(modelId, meta.tokenSpeed)
+          cramponReport('answer', {
+            model: modelId,
+            tokensPerSecond: meta.tokenSpeed.tokenSpeed,
+            promptPerSecond: meta.tokenSpeed.promptSpeed,
+            tokens: meta.tokenSpeed.tokenCount,
+            promptTokens: meta.usage?.inputTokens,
+            generationMs: meta.tokenSpeed.durationMs,
+            ms: meta.tokenSpeed.replyMs,
+            finishReason: meta.finishReason,
+            tools: cramponTools,
+            wikipedia: cramponServed
+              .filter((s) => s.tool === 'wikipedia')
+              .map((s) => s.detail),
+            question: cramponQuestion,
+            answer: cramponAnswer,
+          })
+        }
         // Crampon : ce qui a été servi d'office (Wikipédia, heure d'un lieu)
         // s'affiche en pastille au-dessus de la réponse, comme un outil.
         if ((part.type === 'start' || part.type === 'finish') && cramponServed.length > 0) {

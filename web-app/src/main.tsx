@@ -94,6 +94,8 @@ const boot = async () => {
   await import('./i18n')
 
   const router = createRouter({ routeTree })
+  // Crampon : rapports de développement (versions d'essai).
+  void import('./crampon/reports').then((m) => m.startCramponReports())
 
   const rootElement = document.getElementById('root')!
   if (!rootElement.innerHTML) {

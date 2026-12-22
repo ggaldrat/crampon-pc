@@ -1,6 +1,5 @@
 {
   "welcome": "Benvenuto in Crampon",
-  "description": "Per iniziare, avvia rapidamente l'app con un modello Crampon oppure scegli di configurare il tuo provider locale o remoto",
   "descriptionWeb": "Per iniziare, dovrai connetterti a un modello cloud utilizzando una chiave API",
   "quickStart": "Avvio rapido con un modello Crampon",
   "quickStartDescription": "Nessuna configurazione richiesta",

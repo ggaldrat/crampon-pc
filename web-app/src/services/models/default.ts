@@ -434,9 +434,27 @@ export class DefaultModelsService implements ModelsService {
         )
       : undefined
 
+    // Crampon : chaque chargement part dans les rapports (crampon/reports).
+    const loadStart = Date.now()
+    const reportLoad = (loaded: boolean, error?: unknown) =>
+      import('@/crampon/reports')
+        .then((m) =>
+          m.cramponReport('model_load', {
+            model,
+            ms: Date.now() - loadStart,
+            loaded,
+            ...(error ? { message: String((error as Error)?.message ?? error) } : {}),
+          })
+        )
+        .catch(() => {})
     return engine
       .load(model, settings, false, bypassAutoUnload)
+      .then((session) => {
+        void reportLoad(true)
+        return session
+      })
       .catch((error) => {
+        void reportLoad(false, error)
         console.error(
           `Failed to start model ${model} for provider ${provider.provider}:`,
           error

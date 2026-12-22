@@ -10,18 +10,13 @@ import { AppEvent, events } from '@janhq/core'
 import { SETUP_SCREEN_QUANTIZATIONS } from '@/constants/models'
 // Crampon : le modèle proposé vient des règles Crampon pour cette machine.
 import { useCramponModel as useLatestJanModel } from '@/crampon/useCramponModel'
+import { UI_TEXT, bestFor, tagline } from '@crampon/commun'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import {
-  IconAlertTriangle,
   IconCheck,
-  IconCpu,
-  IconEye,
-  IconLoader2,
-  IconSquareCheck,
 } from '@tabler/icons-react'
-import { cn } from '@/lib/utils'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import {
   useSetupChecklist,
@@ -43,91 +38,6 @@ type WizardStep = {
   messageKey: string
   values?: Record<string, string | number>
   detail?: string
-}
-
-/**
- * Renders before the model metadata lands, so the name and size are optional and
- * the card does not pop into existence once the fetch resolves.
- */
-function ModelCard({
-  option,
-  fallbackName,
-  progress,
-  isDownloading,
-  isDownloaded,
-  onDownload,
-}: {
-  option: SetupModelOption | null
-  fallbackName?: string
-  /** Completed fraction, 0 to 1. */
-  progress: number
-  isDownloading: boolean
-  isDownloaded: boolean
-  onDownload: () => void
-}) {
-  const { t } = useTranslation()
-  const name =
-    option?.displayName || fallbackName || t('setup:fallbackModelName')
-
-  return (
-    <div
-      data-testid="setup-model-card"
-      className="bg-secondary/50 p-3 rounded-lg border flex items-center gap-3"
-    >
-      <div className="shrink-0 size-12 bg-background rounded-xl flex items-center justify-center">
-        <img src="/images/jan-logo.png" alt="Crampon" className="size-6" />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <h2 className="font-semibold text-sm truncate">
-          <span>{name}</span>
-          {option?.fileSize && (
-            <>
-              &nbsp;
-              <span className="text-xs text-muted-foreground font-normal">
-                · {option.fileSize}
-              </span>
-            </>
-          )}
-        </h2>
-        <div className="text-muted-foreground text-sm mt-1.5 flex items-center gap-1">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-secondary text-xs rounded-full">
-            <IconSquareCheck size={12} />
-            {t('setup:capabilityGeneral')}
-          </span>
-          {option?.multimodal && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-secondary text-xs rounded-full">
-              <IconEye size={12} />
-              {t('setup:capabilityMultimodal')}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* The action sits with the thing it acts on rather than anchoring the
-          screen, since downloading this model is not a precondition for the
-          checks above it. */}
-      <div className="shrink-0">
-        {isDownloaded ? (
-          <span className="inline-flex items-center gap-1 text-xs text-green-500">
-            <IconCheck size={14} />
-            {t('setup:modelInstalled')}
-          </span>
-        ) : isDownloading ? (
-          <div className="flex w-20 items-center gap-2">
-            <Progress className="border" value={progress * 100} />
-            <span className="text-xs text-muted-foreground">
-              {Math.round(progress * 100)}%
-            </span>
-          </div>
-        ) : (
-          <Button variant="outline" size="sm" onClick={onDownload}>
-            {t('setup:download')}
-          </Button>
-        )}
-      </div>
-    </div>
-  )
 }
 
 type CacheEntry = {
@@ -205,6 +115,7 @@ function SetupScreen() {
   const [quickStartQueued, setQuickStartQueued] = useState(false)
   const {
     model: janNewModel,
+    machine,
     error: metadataFetchFailed,
     fetchLatestJanModel,
   } = useLatestJanModel()
@@ -217,16 +128,19 @@ function SetupScreen() {
   const huggingfaceToken = useGeneralSetting((state) => state.huggingfaceToken)
   // Nothing is probed until the user starts: the first page is an invitation,
   // not a progress report.
-  const [hasStarted, setHasStarted] = useState(false)
-  const beginSetup = useCallback(() => {
-    setHasStarted(true)
+  // Crampon : accueil expéditif (22/12/2026), une seule carte comme sur le
+  // téléphone. Le moteur s'installe tout de suite, sans page à lui.
+  const hasStarted = true
+  const engineStarted = useRef(false)
+  useEffect(() => {
+    if (engineStarted.current) return
+    engineStarted.current = true
     // Not awaited: the readiness checks are what report its progress.
     void serviceHub.models().startEngineSetup()
   }, [serviceHub])
-  const { stages, warnings, gpu, isRunning, rerun } = useSetupChecklist({
+  const { warnings } = useSetupChecklist({
     enabled: hasStarted,
   })
-  const [showDetails, setShowDetails] = useState(false)
 
 
   // Check model support for variants when janNewModel is available
@@ -424,8 +338,6 @@ function SetupScreen() {
 
   // Use ref to track if we've already navigated
   const hasNavigatedRef = useRef(false)
-  /** Pages the user has passed despite a warning; they must not reappear. */
-  const [acknowledged, setAcknowledged] = useState<string[]>([])
 
   const completeSetup = useCallback(async () => {
     if (!selected || hasNavigatedRef.current) return
@@ -516,75 +428,14 @@ function SetupScreen() {
     })
   }, [selected, isDownloaded, isDownloading])
 
-  // One page at a time, each transient: it gives way as soon as its own
-  // condition is met, and the model download is always last.
-  //
-  // The three readiness probes collapse into a single "set up llama.cpp" page:
-  // the backend download and the embedding install are one wait from the user's
-  // point of view, and the hardware probe only exists to label the GPU badge.
-  const setupPage = useMemo<WizardStep>(() => {
-    const byId = new Map(stages.map((stage) => [stage.id, stage]))
-    const engine = byId.get('engine')
-    const search = byId.get('search')
-    const system = byId.get('system')
-
-    // The first unresolved of the three decides what the page reports, so the
-    // engine's own progress is shown before the checks that depend on it.
-    const reporting =
-      // Crampon : « search » n'existe plus ; une étape absente ne doit pas
-      // compter comme en attente, sinon la page ne se termine jamais.
-      [engine, search, system].find((stage) => stage?.status === 'warning') ??
-      [engine, search].find((stage) => stage && stage.status !== 'ok') ??
-      engine
-
-    return {
-      id: 'setup',
-      labelKey: 'setup:stageSetup',
-      status: reporting?.status ?? 'pending',
-      messageKey: reporting?.messageKey ?? '',
-      values: reporting?.values,
-      detail: reporting?.detail,
-    }
-  }, [stages])
-
-  // Advanced only on the user's say-so. Auto-advancing skipped this page
-  // entirely whenever the engine was already installed, which hid the GPU badge
-  // -- the one thing on it the user cannot see anywhere else.
-  const isSetupSettled = acknowledged.includes('setup')
-  const isSetupComplete = ['engine', 'system'].every(
-    (id) => stages.find((stage) => stage.id === id)?.status === 'ok'
-  )
-  /** The backend asset name, shown as a caption rather than as prose. */
-  const engineBackendName = String(
-    stages.find((stage) => stage.id === 'engine')?.values?.backend ?? ''
-  )
-
-  const pages = useMemo<WizardStep[]>(() => {
-    const welcome: WizardStep = {
-      id: 'welcome',
-      labelKey: 'setup:welcomeTitle',
-      status: 'pending',
-      messageKey: '',
-    }
-    // Crampon : aucune mesure d'audience, donc pas de page de consentement.
-    return [welcome, setupPage, modelStep]
-  }, [setupPage, modelStep])
+  const pages = useMemo<WizardStep[]>(() => [modelStep], [modelStep])
 
   const isPageSettled = useCallback(
-    (page: WizardStep) => {
-      switch (page.id) {
-        case 'welcome':
-          return hasStarted
-        case 'setup':
-          return isSetupSettled
-        default:
-          return Boolean(isDownloaded)
-      }
-    },
-    [hasStarted, isSetupSettled, isDownloaded]
+    () => Boolean(isDownloaded),
+    [isDownloaded]
   )
 
-  const currentIndex = pages.findIndex((page) => !isPageSettled(page))
+  const currentIndex = isPageSettled() ? -1 : 0
   const currentPage = currentIndex === -1 ? undefined : pages[currentIndex]
 
   // A model already on disk (a repeat visit, or one fetched from the Hub) leaves
@@ -592,10 +443,6 @@ function SetupScreen() {
   useEffect(() => {
     if (currentIndex === -1 && !hasNavigatedRef.current) void completeSetup()
   }, [currentIndex, completeSetup])
-
-  const acknowledge = useCallback((id: string) => {
-    setAcknowledged((prev) => (prev.includes(id) ? prev : [...prev, id]))
-  }, [])
 
   // Handle error when quick start is queued but metadata fetch fails
   useEffect(() => {
@@ -622,29 +469,14 @@ function SetupScreen() {
   }, [quickStartInitiated, quickStartQueued, isDownloading, isDownloaded])
 
 
-  const isWarning = currentPage?.status === 'warning'
-  const isSetupPage = currentPage?.id === 'setup'
-
-  // The engine reports its identity as a bare asset name, which is useful as a
-  // caption but is not a sentence. The page supplies its own prose.
-  const setupBody = isSetupComplete
-    ? t('setup:setupDoneBody')
-    : currentPage?.messageKey
-      ? t(`setup:${currentPage.messageKey}`, currentPage.values)
-      : t('setup:stageChecking')
-
-  // The consent page has no subtitle of its own: the consent component's own detail
-  // paragraph is the body, so a second one here would just repeat it.
-  const body = () => {
-    switch (currentPage?.id) {
-      case 'welcome':
-        return t('setup:welcomeBody')
-      case 'model':
-        return t('setup:description')
-      default:
-        return setupBody
-    }
-  }
+  const machineLine = machine
+    ? [
+        `${Math.round(machine.ramGb)} GB RAM`,
+        machine.vramGb > 0
+          ? `${Math.round(machine.vramGb)} GB GPU`
+          : UI_TEXT.integratedGpu,
+      ].join(' · ')
+    : null
 
   return (
     <div className="relative flex flex-col h-svh w-full overflow-hidden">
@@ -653,225 +485,81 @@ function SetupScreen() {
 
         <div className="flex h-[calc(100%-60px)] items-center justify-center px-6">
           <div
-            className="w-full max-w-[460px] rounded-2xl border bg-card/60 p-7 shadow-xl pointer-events-auto"
+            className="w-full max-w-[420px] pointer-events-auto text-center"
             data-testid="setup-wizard"
             data-page={currentPage?.id ?? 'done'}
           >
-            {currentPage && (
-              <>
-                <div className="flex items-center justify-between gap-4">
-                  <span
-                    className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                    data-testid="setup-step-counter"
-                  >
-                    {t('setup:stepCounter', {
-                      current: currentIndex + 1,
-                      total: pages.length,
-                    })}
+            <img
+              src="/images/crampon-logo.svg"
+              alt=""
+              className="mx-auto mb-4 size-16 rounded-2xl"
+            />
+            <h1 className="font-studio font-semibold text-2xl tracking-tight">
+              {UI_TEXT.appName}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {tagline('computer')}
+            </p>
+
+            <div
+              data-testid="setup-model-card"
+              className="mt-6 rounded-[14px] border bg-card p-5 text-left shadow-sm"
+            >
+              <span className="inline-block rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                {bestFor('computer')}
+              </span>
+              <div className="mt-3 flex items-baseline justify-between gap-3">
+                <h2 className="truncate font-semibold">
+                  {selected?.displayName ||
+                    janNewModel?.display_name ||
+                    janNewModel?.model_name ||
+                    t('setup:fallbackModelName')}
+                </h2>
+                {selected?.fileSize && (
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    {selected.fileSize}
                   </span>
-                  {/* Segments rather than dots: they read as distance covered,
-                      which is what a first-run flow needs to convey. */}
-                  <span className="flex items-center gap-1" aria-hidden>
-                    {pages.map((page, index) => (
-                      <span
-                        key={page.id}
-                        className={cn(
-                          'h-1 w-6 rounded-full transition-colors',
-                          index === currentIndex
-                            ? 'bg-primary'
-                            : index < currentIndex
-                              ? 'bg-muted-foreground/50'
-                              : 'bg-muted-foreground/15'
-                        )}
-                      />
-                    ))}
-                  </span>
+                )}
+              </div>
+              {machineLine && (
+                <p
+                  className="mt-1 text-xs text-muted-foreground"
+                  data-testid="setup-machine"
+                >
+                  {machineLine}
+                </p>
+              )}
+
+              {isDownloaded ? (
+                <p className="mt-4 inline-flex items-center gap-1 text-sm text-green-600">
+                  <IconCheck size={16} />
+                  {t('setup:modelInstalled')}
+                </p>
+              ) : isDownloading ? (
+                <div className="mt-4" data-testid="setup-progress">
+                  <Progress value={downloadProgress * 100} />
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {UI_TEXT.downloading} · {Math.round(downloadProgress * 100)}%
+                  </p>
                 </div>
+              ) : (
+                <Button
+                  className="mt-4 w-full"
+                  data-testid="setup-download"
+                  onClick={handleQuickStart}
+                >
+                  {UI_TEXT.download}
+                </Button>
+              )}
+            </div>
 
-                <div className="mt-6">
-                  {currentPage.id === 'welcome' && (
-                    <img
-                      src="/images/crampon-logo.svg"
-                      alt=""
-                      className="mb-4 size-16 rounded-2xl"
-                    />
-                  )}
-                  {isSetupPage && (
-                    <span
-                      className={cn(
-                        'mb-4 inline-flex size-9 items-center justify-center rounded-xl',
-                        isWarning
-                          ? 'bg-destructive/10 text-destructive'
-                          : isSetupComplete
-                            ? 'bg-green-500/10 text-green-400'
-                            : 'bg-muted text-muted-foreground'
-                      )}
-                    >
-                      {isWarning ? (
-                        <IconAlertTriangle size={18} />
-                      ) : isSetupComplete ? (
-                        <IconCheck size={18} />
-                      ) : (
-                        <IconLoader2 size={18} className="animate-spin" />
-                      )}
-                    </span>
-                  )}
-                  <h1 className="font-studio font-medium text-2xl tracking-tight">
-                    {isSetupPage && isSetupComplete
-                      ? t('setup:stageSetupDone')
-                      : t(currentPage.labelKey)}
-                  </h1>
-                  {body() && (
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                      {body()}
-                    </p>
-                  )}
-                </div>
-
-                {currentPage.id === 'welcome' && (
-                  <Button className="mt-6 w-full" onClick={beginSetup}>
-                    {t('setup:startSetup')}
-                  </Button>
-                )}
-
-                {/* The one fact a user cannot infer from a progress line:
-                    whether the work they are waiting for lands on the GPU. */}
-                {isSetupPage && (
-                  <div
-                    className={cn(
-                      'mt-5 flex items-start gap-2.5 rounded-xl border px-3.5 py-3',
-                      gpu.willUse
-                        ? 'border-green-500/25 bg-green-500/8'
-                        : 'border-border bg-muted/40'
-                    )}
-                    data-testid="setup-gpu-badge"
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 shrink-0',
-                        gpu.willUse ? 'text-green-400' : 'text-muted-foreground'
-                      )}
-                    >
-                      {gpu.willUse === undefined ? (
-                        <IconLoader2 size={15} className="animate-spin" />
-                      ) : gpu.willUse ? (
-                        <IconCheck size={15} />
-                      ) : (
-                        <IconCpu size={15} />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p
-                        className={cn(
-                          'text-sm font-medium',
-                          gpu.willUse ? 'text-green-400' : 'text-foreground'
-                        )}
-                      >
-                        {gpu.willUse === undefined
-                          ? t('setup:badgeGpuUnknown')
-                          : gpu.willUse
-                            ? t('setup:badgeGpu')
-                            : t('setup:badgeCpu')}
-                      </p>
-                      {gpu.label && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {gpu.label}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {isSetupPage && isWarning && (
-                  <div className="mt-4" data-testid="setup-page-warning">
-                    {warnings.length > 1 && (
-                      <p className="mb-2 text-xs text-destructive">
-                        {t('setup:otherWarnings', {
-                          count: warnings.length - 1,
-                        })}
-                      </p>
-                    )}
-                    {currentPage.detail && (
-                      <>
-                        <button
-                          type="button"
-                          className="text-xs text-muted-foreground underline"
-                          onClick={() => setShowDetails((prev) => !prev)}
-                        >
-                          {showDetails
-                            ? t('setup:hideDetails')
-                            : t('setup:showDetails')}
-                        </button>
-                        {showDetails && (
-                          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground">
-                            {currentPage.detail}
-                          </pre>
-                        )}
-                      </>
-                    )}
-                    {missingLibraries.length > 0 && (
-                      <div className="mt-3">
-                        <DependencyAdvice
-                          backend={dependencyBackend}
-                          missingLibraries={missingLibraries}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {isSetupPage && (
-                  <>
-                    {/* The engine's asset name: a caption, never the sentence. */}
-                    {engineBackendName && (
-                      <p className="mt-3 truncate font-mono text-[11px] text-muted-foreground/60">
-                        {engineBackendName}
-                      </p>
-                    )}
-                    <div className="mt-5 flex items-center gap-3">
-                      {/* Continue once the work is done; the same button skips
-                          ahead while it is still running, since this page covers
-                          a backend download and waiting must not be the only
-                          option. */}
-                      <Button
-                        className="flex-1"
-                        onClick={() => acknowledge('setup')}
-                      >
-                        {isSetupComplete
-                          ? t('setup:continueStep')
-                          : isWarning
-                            ? t('setup:continueAnyway')
-                            : t('setup:skipStep')}
-                      </Button>
-                      {isWarning && !isRunning && (
-                        <Button
-                          variant="link"
-                          onClick={() => void rerun()}
-                          className="px-0"
-                        >
-                          {t('setup:retryChecks')}
-                        </Button>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {currentPage.id === 'model' && (
-                  <div className="mt-5">
-                    <ModelCard
-                      option={selected}
-                      fallbackName={
-                        janNewModel?.display_name ?? janNewModel?.model_name
-                      }
-                      progress={downloadProgress}
-                      isDownloading={isDownloading}
-                      isDownloaded={Boolean(isDownloaded)}
-                      onDownload={handleQuickStart}
-                    />
-                    {/* Crampon : pas de Hub, le modèle est choisi pour la machine. */}
-                  </div>
-                )}
-              </>
+            {missingLibraries.length > 0 && (
+              <div className="mt-4 text-left" data-testid="setup-page-warning">
+                <DependencyAdvice
+                  backend={dependencyBackend}
+                  missingLibraries={missingLibraries}
+                />
+              </div>
             )}
           </div>
         </div>
