@@ -82,7 +82,8 @@ import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import { recordTrialSpeed } from '@/crampon/trial'
-import { CRAMPON_TOOLS, CRAMPON_TOOL_DEFINITIONS, selectTools } from '@/crampon/tools'
+import { CRAMPON_TOOLS, CRAMPON_TOOL_DEFINITIONS, planTurn, withNotes } from '@/crampon/tools'
+import type { TurnPlan } from '@crampon/commun'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -847,6 +848,20 @@ export function buildLlamacppReasoningParams(
   return { chat_template_kwargs: kwargs }
 }
 
+/** Crampon : les renseignements du tour en tête du dernier message de la personne. */
+export function withCramponNotes(messages: UIMessage[], notes: string[]): UIMessage[] {
+  if (notes.length === 0) return messages
+  const i = messages.map((m) => m.role).lastIndexOf('user')
+  if (i < 0) return messages
+  const m = messages[i]
+  const first = m.parts.findIndex((p) => p.type === 'text')
+  if (first < 0) return messages
+  const parts = m.parts.map((p, k) =>
+    k === first && p.type === 'text' ? { ...p, text: withNotes(p.text, notes) } : p
+  )
+  return [...messages.slice(0, i), { ...m, parts }, ...messages.slice(i + 1)]
+}
+
 function extractLatestUserText(messages: UIMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]
@@ -936,6 +951,9 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   private continueFromContent: ContinuationContent | null = null
   /** Latest user message text — used by the MCP orchestrator for tool routing. */
   private lastUserMessage = ''
+  /** Crampon : le tour préparé (crampon/tools.ts), et la question qu'il sert. */
+  private cramponPlan: TurnPlan | null = null
+  private cramponPlanFor: string | null = null
   /**
    * Monotonic per-request token. The transport instance is reused across
    * regenerate, so a superseded request's terminal onError/onFinish must not
@@ -1289,7 +1307,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       // Crampon : calculatrice, date et heure, Wikipédia, seulement ceux que
       // la question appelle (crampon/tools.ts, routeur du téléphone).
       if (CRAMPON_TOOLS) {
-        for (const name of selectTools(this.lastUserMessage)) {
+        for (const name of this.cramponPlan?.tools ?? []) {
           const def = CRAMPON_TOOL_DEFINITIONS[name]
           toolsRecord[name] = {
             description: def.description,
@@ -1615,13 +1633,23 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       throw engineFailure('model-errors:createModelFailed', error)
     }
 
+    // Crampon : une fois par question (pas à chaque retour d'outil), les
+    // outils utiles et ce qui est servi d'office (horloge, Wikipédia).
+    if (CRAMPON_TOOLS && this.cramponPlanFor !== this.lastUserMessage) {
+      this.cramponPlan = await planTurn(this.lastUserMessage, options.abortSignal)
+      this.cramponPlanFor = this.lastUserMessage
+    }
+
     await this.refreshTools(options.abortSignal, turnModelSelection)
 
     // Split assistant turns that place text after tool calls into separate
     // messages. Required by the Claude API (tool_use / tool_result pairing) and
     // it keeps the prompt prefix byte-identical across turns so llama.cpp reuses
     // the KV cache. See `splitAssistantToolWaves`.
-    const messagesToConvert = splitAssistantToolWaves(options.messages)
+    const messagesToConvert = withCramponNotes(
+      splitAssistantToolWaves(options.messages),
+      this.cramponPlan?.notes ?? []
+    )
 
     const inferenceParams = this.getActiveInferenceParams()
 

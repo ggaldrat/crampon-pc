@@ -24,7 +24,8 @@
 
     /* Url */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@crampon/commun": ["../crampon-commun/src/index.ts"]
     }
   },
   "include": ["src"],

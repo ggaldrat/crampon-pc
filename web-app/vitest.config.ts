@@ -28,6 +28,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Crampon : code commun avec l'appli téléphone (sous-module git).
+      '@crampon/commun': path.resolve(__dirname, '../crampon-commun/src/index.ts'),
       '@janhq/assistant-extension': path.resolve(__dirname, '../extensions/assistant-extension/dist/index.js'),
       '@janhq/download-extension': path.resolve(__dirname, '../extensions/download-extension/dist/index.js'),
       '@janhq/llamacpp-extension': path.resolve(__dirname, '../extensions/llamacpp-extension/dist/index.js'),

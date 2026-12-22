@@ -6,7 +6,8 @@
   ],
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@crampon/commun": ["../crampon-commun/src/index.ts"]
     }
   }
 }

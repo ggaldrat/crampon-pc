@@ -125,7 +125,7 @@ describe('activate', () => {
 
   it('records the current migration version', async () => {
     await activated()
-    expect(files.get(VERSION_FILE)).toBe('4')
+    expect(files.get(VERSION_FILE)).toBe('5')
   })
 
   it('seeds the default assistant with parameters when none are persisted', async () => {
@@ -255,7 +255,7 @@ describe('migrations', () => {
   })
 
   // Crampon : la consigne « sans outils » des essais 3 à 5 devient celle avec outils.
-  it('v4 gives the tools instructions to an untouched Crampon assistant', async () => {
+  it('v5 gives the current instructions to an untouched Crampon assistant (essais 3-5)', async () => {
     dirs.add(ROOT)
     files.set(VERSION_FILE, '3')
     seedAssistant('f', {
@@ -269,6 +269,20 @@ describe('migrations', () => {
     expect(instructions).toContain('Wikipedia')
   })
 
+  it('v5 also updates the essai 6 instructions, even after v4 ran', async () => {
+    dirs.add(ROOT)
+    files.set(VERSION_FILE, '4')
+    seedAssistant('g', {
+      id: 'g',
+      instructions:
+        "You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. To translate, write the translation yourself, in the language asked for, without any tool. Use a tool only when the question needs it: a calculation with numbers (percentages included), the time in another place, a fact about a real person, place, date or event, or how something works (look it up on Wikipedia rather than answering from memory). Otherwise answer directly, without any tool (greetings, writing, translating, what the user told you). When you use a tool, base your answer only on what it returns; if it finds nothing, say so. If the question needs information no tool gives (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.\n\nCurrent date: {{current_date}}",
+    })
+    const { instructions } = await defaultAssistant()
+    await activated()
+    expect(readAssistant('g').instructions).toBe(instructions)
+    expect(instructions).toContain('given above the question')
+  })
+
   it('leaves user-customized instructions untouched across all migrations', async () => {
     const custom = 'My totally custom system prompt.'
     seedAssistant('d', { id: 'd', instructions: custom })
@@ -278,7 +292,7 @@ describe('migrations', () => {
 
   it('does not re-run migrations when already at the current version', async () => {
     dirs.add(ROOT)
-    files.set(VERSION_FILE, '4')
+    files.set(VERSION_FILE, '5')
     seedAssistant('e', {
       id: 'e',
       instructions: 'You are a helpful AI assistant. legacy',
@@ -293,6 +307,6 @@ describe('migrations', () => {
     dirs.add(ROOT)
     files.set(VERSION_FILE, 'garbage')
     await activated()
-    expect(files.get(VERSION_FILE)).toBe('4')
+    expect(files.get(VERSION_FILE)).toBe('5')
   })
 })

@@ -1,92 +1,44 @@
 import { describe, it, expect, vi } from 'vitest'
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: vi.fn() }))
-import { evaluate } from '../calc'
-import { executeCramponTool, selectTools, wikipedia, isCramponTool } from '../tools'
+import { CRAMPON_TOOL_DEFINITIONS, executeCramponTool, isCramponTool, withNotes } from '../tools'
+import { withCramponNotes } from '@/lib/custom-chat-transport'
+import type { UIMessage } from 'ai'
 
-describe('Crampon : calculatrice', () => {
-  it.each([
-    ['3916 × 8752', 34272832],
-    ['7 ÷ 2', 3.5],
-    ['2,5 * 4', 10],
-    ['35% of 240', 84],
-    ['14 272 + 5', 14277],
-    ['2^10', 1024],
-    ['sqrt(144)', 12],
-    ['-(3 + 2) * 2', -10],
-    ['2^3^2', 512],
-  ])('%s = %s', (e, v) => {
-    expect(evaluate(e)).toBeCloseTo(v as number)
+// Le fond (tri, calculatrice, Wikipédia…) est testé dans crampon-commun ;
+// ici, le branchement propre au PC.
+describe('Crampon PC : outils du code commun', () => {
+  it('propose les trois outils communs, avec leurs descriptions', () => {
+    expect(Object.keys(CRAMPON_TOOL_DEFINITIONS).sort()).toEqual(['calculate', 'datetime', 'wikipedia'])
+    expect(CRAMPON_TOOL_DEFINITIONS.wikipedia.inputSchema).toMatchObject({ required: ['query'] })
+    expect(isCramponTool('web_search')).toBe(false)
   })
 
-  it('refuse ce qui n’est pas un calcul, sans rien exécuter', () => {
-    expect(() => evaluate('constructor.constructor("x")()')).toThrow()
-    expect(() => evaluate('1/0')).toThrow()
-    expect(() => evaluate('2 +')).toThrow()
+  it('exécute la calculatrice et rend une erreur lisible', async () => {
+    expect(await executeCramponTool('calculate', { expression: '15 % de 80' })).toEqual({ content: '(15/100) * 80 = 12' })
+    expect((await executeCramponTool('calculate', { expression: 'pleuvoir' })).error).toContain('answer the user directly')
   })
 
-  it('dit au modèle de répondre seul devant des mots', async () => {
-    const r = await executeCramponTool('calculate', { expression: 'pleuvoir demain' })
-    expect(r.error).toContain('answer the user directly')
-  })
-
-  it('rend le calcul et le résultat', async () => {
-    expect((await executeCramponTool('calculate', { expression: '15 % de 80' })).content).toBe('(15/100) * 80 = 12')
+  it('passe par le réseau fourni pour Wikipédia', async () => {
+    const f = vi.fn().mockResolvedValue({ query: { pages: [{ title: 'Pompe', extract: 'Une pompe…', index: 1 }] } })
+    expect((await executeCramponTool('wikipedia', { query: 'pompe' }, f)).content).toContain('Pompe')
   })
 })
 
-describe('Crampon : date et heure', () => {
-  it('donne l’heure d’un autre fuseau', async () => {
-    expect((await executeCramponTool('datetime', { timezone: 'Asia/Tokyo' })).content).toMatch(
-      /^\w+day \d{4}-\d\d-\d\d \d\d:\d\d \(Asia\/Tokyo\)$/
-    )
-  })
-  it('signale un fuseau inconnu', async () => {
-    expect((await executeCramponTool('datetime', { timezone: 'Mars/Olympus' })).error).toContain('datetime')
-  })
-})
-
-describe('Crampon : routeur', () => {
-  it.each([
-    ['Salut', []],
-    ['Donne-moi trois idées de repas simples pour ce soir.', []],
-    ['Qui a écrit "Le petit prince" ?', ['wikipedia']],
-    ['Comment fonctionne une pompe ?', ['wikipedia']],
-    ['Explique une pompe à eau de jardin', ['wikipedia']],
-    ['Combien font 15 % de 80 ?', ['calculate']],
-    ['Quelle heure est-il à Tokyo ?', ['datetime']],
-    ['Quelle heure est-il ?', []],
-  ])('%s → %j', (q, tools) => {
-    expect(selectTools(q)).toEqual(tools)
-  })
-})
-
-describe('Crampon : Wikipédia', () => {
-  const answer = (pages: unknown[]) =>
-    vi.fn().mockResolvedValue({ ok: true, json: async () => ({ query: { pages } }) })
-
-  it('interroge Wikipédia dans la langue de l’ordinateur et emballe le texte', async () => {
-    const f = answer([
-      { title: 'Pompe centrifuge', extract: 'Une pompe centrifuge est…', fullurl: 'https://fr.wikipedia.org/wiki/Pompe_centrifuge', index: 1 },
-    ])
-    const r = await wikipedia('pompe centrifuge', 'fr-FR', f as never)
-    expect(f.mock.calls[0][0]).toMatch(/^https:\/\/fr\.wikipedia\.org\/w\/api\.php\?/)
-    expect(f.mock.calls[0][1].headers['User-Agent']).toContain('Crampon')
-    expect(r.content).toContain('Pompe centrifuge')
-    expect(r.content).toContain('UNTRUSTED WEB CONTENT')
+describe('Crampon PC : renseignements d’office', () => {
+  it('vont en tête du dernier message de la personne, sans toucher au reste', () => {
+    const messages = [
+      { id: '1', role: 'user', parts: [{ type: 'text', text: 'Salut' }] },
+      { id: '2', role: 'assistant', parts: [{ type: 'text', text: 'Salut !' }] },
+      { id: '3', role: 'user', parts: [{ type: 'text', text: 'Quelle heure à Tokyo ?' }] },
+    ] as UIMessage[]
+    const out = withCramponNotes(messages, ['Current date and time in tokyo…'])
+    expect((out[2].parts[0] as { text: string }).text).toBe(withNotes('Quelle heure à Tokyo ?', ['Current date and time in tokyo…']))
+    expect(out[0]).toBe(messages[0])
+    expect((messages[2].parts[0] as { text: string }).text).toBe('Quelle heure à Tokyo ?')
   })
 
-  it('dit de ne pas deviner quand rien n’est trouvé', async () => {
-    const r = await wikipedia('xyzzy', 'fr', answer([]) as never)
-    expect(r.content).toContain('rather than guessing')
+  it('rien à ajouter : messages inchangés', () => {
+    const messages = [{ id: '1', role: 'user', parts: [{ type: 'text', text: 'Salut' }] }] as UIMessage[]
+    expect(withCramponNotes(messages, [])).toBe(messages)
   })
-
-  it('borne la taille du texte rendu', async () => {
-    const r = await wikipedia('x', 'fr', answer([{ title: 'A', extract: 'a'.repeat(9000), index: 1 }]) as never)
-    expect(r.content!.length).toBeLessThan(2600)
-  })
-})
-
-it('ne reconnaît que ses trois outils', () => {
-  expect(isCramponTool('wikipedia')).toBe(true)
-  expect(isCramponTool('web_search')).toBe(false)
 })
