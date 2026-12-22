@@ -54,7 +54,17 @@ export async function startCramponReports(): Promise<void> {
   window.addEventListener('beforeunload', () => void r.flush())
   setInterval(() => void r.flush(), FLUSH_EVERY_MS)
   try {
-    const hw = await getServiceHub().hardware().getHardwareInfo()
+    // Les services de Jan ne sont prêts qu'un peu après le lancement.
+    let hw = null
+    for (let i = 0; ; i++) {
+      try {
+        hw = await getServiceHub().hardware().getHardwareInfo()
+        break
+      } catch (error) {
+        if (i >= 30) throw error
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+    }
     r.report('app_start', {
       app: VERSION,
       os: hw ? `${hw.os_type} ${hw.os_name}` : 'linux',
