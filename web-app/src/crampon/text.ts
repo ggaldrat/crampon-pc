@@ -10,6 +10,7 @@ export function dropStrayThinking(text: string): string {
   if (end < 0) return text
   const open = text.indexOf('<think>')
   if (open >= 0 && open < end) return text
-  const rest = text.slice(end + '</think>'.length).trim()
-  return rest || text
+  // Rien après la balise : c'est le brouillon d'avant un appel d'outil (la
+  // calculatrice, essai 7, 22/12/2026), on ne l'affiche pas non plus.
+  return text.slice(end + '</think>'.length).trim()
 }

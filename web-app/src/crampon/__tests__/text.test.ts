@@ -11,7 +11,7 @@ describe('Crampon : brouillon fermé par </think>', () => {
   it('laisse un bloc <think> complet à son traitement habituel', () => {
     expect(dropStrayThinking('<think>a</think>b')).toBe('<think>a</think>b')
   })
-  it('pendant l’écriture, garde le brouillon si rien ne suit encore', () => {
-    expect(dropStrayThinking('Brouillon.</think>')).toBe('Brouillon.</think>')
+  it('cache aussi un brouillon que rien ne suit (avant un appel d’outil)', () => {
+    expect(dropStrayThinking('Utilisons calculate. Résultat : 12.</think>')).toBe('')
   })
 })
