@@ -23,7 +23,7 @@ export async function activate(ctx: InternalExtensionContext): Promise<void> {
 
 /** Assistants stored as `file://assistants/<id>/assistant.json`. */
 class Assistants implements AssistantService {
-  private readonly CURRENT_MIGRATION_VERSION = 3
+  private readonly CURRENT_MIGRATION_VERSION = 4
   private readonly MIGRATION_FILE = 'file://assistants/.migration_version'
   private readonly fs: InternalExtensionContext['internal']['fs']
   private readonly log: InternalExtensionContext['log']
@@ -107,6 +107,12 @@ class Assistants implements AssistantService {
       this.log.info('Running migration v3: Strip identity preamble from default assistant')
       await this.migrateStripIdentityPreamble()
       await this.saveMigrationVersion(3)
+    }
+
+    if (currentVersion < 4) {
+      this.log.info('Running migration v4: Crampon instructions with tools')
+      await this.migrateCramponToolsInstructions()
+      await this.saveMigrationVersion(4)
     }
 
     this.log.info(
@@ -261,6 +267,26 @@ Current date: {{current_date}}`
   }
 
   /**
+   * Migration v4 (Crampon) : la consigne « sans outils » des essais 3 à 5
+   * devient celle avec outils, si personne ne l'a modifiée.
+   */
+  private async migrateCramponToolsInstructions(): Promise<void> {
+    if (!(await this.fs.existsSync('file://assistants'))) return
+    const old = `You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. You have no tools: answer directly. For a fact about a real person, place, date or event, say so if you are not sure rather than make it up. If the question needs information you cannot have (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.\n\nCurrent date: {{current_date}}`
+    for (const assistant of await this.readAssistantsFromDisk()) {
+      if (assistant.instructions !== old) continue
+      assistant.instructions = this.defaultAssistant.instructions
+      const assistantPath = await joinPath(['file://assistants', assistant.id, 'assistant.json'])
+      try {
+        await this.fs.writeFileSync(assistantPath, JSON.stringify(assistant, null, 2))
+        this.log.info(`Crampon instructions with tools for assistant: ${assistant.id}`)
+      } catch (error) {
+        this.log.error(`Failed to migrate assistant ${assistant.id}:`, error)
+      }
+    }
+  }
+
+  /**
    * Reads only the assistants persisted on disk. May be empty; callers that
    * need a guaranteed assistant use getAssistants (which falls back to the
    * default), while prepare uses this to decide whether to seed the default.
@@ -329,7 +355,7 @@ Current date: {{current_date}}`
     description:
       'Crampon is a friendly assistant that runs entirely on this computer.',
     model: '*',
-    instructions: `You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. You have no tools: answer directly. For a fact about a real person, place, date or event, say so if you are not sure rather than make it up. If the question needs information you cannot have (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.
+    instructions: `You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. To translate, write the translation yourself, in the language asked for, without any tool. Use a tool only when the question needs it: a calculation with numbers (percentages included), the time in another place, a fact about a real person, place, date or event, or how something works (look it up on Wikipedia rather than answering from memory). Otherwise answer directly, without any tool (greetings, writing, translating, what the user told you). When you use a tool, base your answer only on what it returns; if it finds nothing, say so. If the question needs information no tool gives (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.
 
 Current date: {{current_date}}`,
     tools: [

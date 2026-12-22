@@ -120,6 +120,7 @@ import {
 } from '@/hooks/useToolApprovalRequests'
 import { useToolCallRuntime } from '@/hooks/useToolCallRuntime'
 import { webToolRoute, executeWebTool } from '@/lib/webSearchTool'
+import { isCramponTool, executeCramponTool } from '@/crampon/tools'
 import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { CHAT_AGENT_TOOL_NAMES, executeAgentTool } from '@/lib/agentTools'
 import {
@@ -433,6 +434,8 @@ function webRoute(toolName: string): 'builtin' | 'disabled' | 'other' {
 // (write, edit, shell): the folder is the user's own files, not a scratch space.
 function isAutoAllowedTool(toolName: string, threadId: string): boolean {
   return (
+    // Crampon : ses trois outils ne changent rien et ne lisent que Wikipédia.
+    isCramponTool(toolName) ||
     useAppState.getState().ragToolNames.has(toolName) ||
     (webRoute(toolName) === 'builtin' && !turnOnExtensionProvider(threadId)) ||
     (chatAgentRoute(toolName, threadId) === 'builtin' &&
@@ -1137,7 +1140,12 @@ function ThreadDetail() {
             const result = await untilAborted<ToolRunResult>(
               (async () => {
                 const { extensionTool } = origin
-                if (webRoute(toolName) === 'builtin') {
+                if (isCramponTool(toolName)) {
+                  return await executeCramponTool(
+                    toolName,
+                    toolCall.input as Record<string, unknown>
+                  )
+                } else if (webRoute(toolName) === 'builtin') {
                   return await executeWebTool(toolName, toolCall.input, {
                     maxOutputChars,
                   })

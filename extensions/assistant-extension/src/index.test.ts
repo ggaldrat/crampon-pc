@@ -125,7 +125,7 @@ describe('activate', () => {
 
   it('records the current migration version', async () => {
     await activated()
-    expect(files.get(VERSION_FILE)).toBe('3')
+    expect(files.get(VERSION_FILE)).toBe('4')
   })
 
   it('seeds the default assistant with parameters when none are persisted', async () => {
@@ -254,6 +254,21 @@ describe('migrations', () => {
     expect(readAssistant('c').instructions).toBe(instructions)
   })
 
+  // Crampon : la consigne « sans outils » des essais 3 à 5 devient celle avec outils.
+  it('v4 gives the tools instructions to an untouched Crampon assistant', async () => {
+    dirs.add(ROOT)
+    files.set(VERSION_FILE, '3')
+    seedAssistant('f', {
+      id: 'f',
+      instructions:
+        "You are Crampon, a friendly and helpful assistant that runs on the user's computer. Keep replies concise and clear. Answer in the language the user writes in. You have no tools: answer directly. For a fact about a real person, place, date or event, say so if you are not sure rather than make it up. If the question needs information you cannot have (weather, news, prices, scores, personal data), say that you cannot know it; never make it up.\n\nCurrent date: {{current_date}}",
+    })
+    const { instructions } = await defaultAssistant()
+    await activated()
+    expect(readAssistant('f').instructions).toBe(instructions)
+    expect(instructions).toContain('Wikipedia')
+  })
+
   it('leaves user-customized instructions untouched across all migrations', async () => {
     const custom = 'My totally custom system prompt.'
     seedAssistant('d', { id: 'd', instructions: custom })
@@ -263,7 +278,7 @@ describe('migrations', () => {
 
   it('does not re-run migrations when already at the current version', async () => {
     dirs.add(ROOT)
-    files.set(VERSION_FILE, '3')
+    files.set(VERSION_FILE, '4')
     seedAssistant('e', {
       id: 'e',
       instructions: 'You are a helpful AI assistant. legacy',
@@ -278,6 +293,6 @@ describe('migrations', () => {
     dirs.add(ROOT)
     files.set(VERSION_FILE, 'garbage')
     await activated()
-    expect(files.get(VERSION_FILE)).toBe('3')
+    expect(files.get(VERSION_FILE)).toBe('4')
   })
 })

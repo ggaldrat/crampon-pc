@@ -82,6 +82,7 @@ import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import { recordTrialSpeed } from '@/crampon/trial'
+import { CRAMPON_TOOLS, CRAMPON_TOOL_DEFINITIONS, selectTools } from '@/crampon/tools'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -1283,6 +1284,18 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           description: WEB_FETCH_DESCRIPTION,
           inputSchema: jsonSchema(WEB_FETCH_INPUT_SCHEMA as Record<string, unknown>),
         } as Tool
+      }
+
+      // Crampon : calculatrice, date et heure, Wikipédia, seulement ceux que
+      // la question appelle (crampon/tools.ts, routeur du téléphone).
+      if (CRAMPON_TOOLS) {
+        for (const name of selectTools(this.lastUserMessage)) {
+          const def = CRAMPON_TOOL_DEFINITIONS[name]
+          toolsRecord[name] = {
+            description: def.description,
+            inputSchema: jsonSchema(def.inputSchema),
+          } as Tool
+        }
       }
 
       // Tools contributed by extensions, under their prefixed wire names so
