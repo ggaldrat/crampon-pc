@@ -10,13 +10,9 @@ import { AppEvent, events } from '@janhq/core'
 import { SETUP_SCREEN_QUANTIZATIONS } from '@/constants/models'
 // Crampon : le modèle proposé vient des règles Crampon pour cette machine.
 import { useCramponModel as useLatestJanModel } from '@/crampon/useCramponModel'
-import { UI_TEXT, bestFor, tagline } from '@crampon/commun'
+import { UI_TEXT, tagline } from '@crampon/commun'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import {
-  IconCheck,
-} from '@tabler/icons-react'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import {
   useSetupChecklist,
@@ -115,7 +111,6 @@ function SetupScreen() {
   const [quickStartQueued, setQuickStartQueued] = useState(false)
   const {
     model: janNewModel,
-    machine,
     error: metadataFetchFailed,
     fetchLatestJanModel,
   } = useLatestJanModel()
@@ -469,14 +464,14 @@ function SetupScreen() {
   }, [quickStartInitiated, quickStartQueued, isDownloading, isDownloaded])
 
 
-  const machineLine = machine
-    ? [
-        `${Math.round(machine.ramGb)} GB RAM`,
-        machine.vramGb > 0
-          ? `${Math.round(machine.vramGb)} GB GPU`
-          : UI_TEXT.integratedGpu,
-      ].join(' · ')
-    : null
+  // Crampon : aucun choix (22/12/2026), le téléchargement part tout seul.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (autoStarted.current || isDownloaded || isDownloading) return
+    if (!janNewModel) return
+    autoStarted.current = true
+    handleQuickStart()
+  }, [janNewModel, isDownloaded, isDownloading, handleQuickStart])
 
   return (
     <div className="relative flex flex-col h-svh w-full overflow-hidden">
@@ -501,56 +496,12 @@ function SetupScreen() {
               {tagline('computer')}
             </p>
 
-            <div
-              data-testid="setup-model-card"
-              className="mt-6 rounded-[14px] border bg-card p-5 text-left shadow-sm"
-            >
-              <span className="inline-block rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
-                {bestFor('computer')}
-              </span>
-              <div className="mt-3 flex items-baseline justify-between gap-3">
-                <h2 className="truncate font-semibold">
-                  {selected?.displayName ||
-                    janNewModel?.display_name ||
-                    janNewModel?.model_name ||
-                    t('setup:fallbackModelName')}
-                </h2>
-                {selected?.fileSize && (
-                  <span className="shrink-0 text-sm text-muted-foreground">
-                    {selected.fileSize}
-                  </span>
-                )}
-              </div>
-              {machineLine && (
-                <p
-                  className="mt-1 text-xs text-muted-foreground"
-                  data-testid="setup-machine"
-                >
-                  {machineLine}
-                </p>
-              )}
-
-              {isDownloaded ? (
-                <p className="mt-4 inline-flex items-center gap-1 text-sm text-green-600">
-                  <IconCheck size={16} />
-                  {t('setup:modelInstalled')}
-                </p>
-              ) : isDownloading ? (
-                <div className="mt-4" data-testid="setup-progress">
-                  <Progress value={downloadProgress * 100} />
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {UI_TEXT.downloading} · {Math.round(downloadProgress * 100)}%
-                  </p>
-                </div>
-              ) : (
-                <Button
-                  className="mt-4 w-full"
-                  data-testid="setup-download"
-                  onClick={handleQuickStart}
-                >
-                  {UI_TEXT.download}
-                </Button>
-              )}
+            <div className="mt-8" data-testid="setup-progress">
+              <Progress value={isDownloaded ? 100 : downloadProgress * 100} />
+              <p className="mt-2 text-sm text-muted-foreground">
+                {UI_TEXT.gettingReady}
+                {isDownloading && ` · ${Math.round(downloadProgress * 100)}%`}
+              </p>
             </div>
 
             {missingLibraries.length > 0 && (

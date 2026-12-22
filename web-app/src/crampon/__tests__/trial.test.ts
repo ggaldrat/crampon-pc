@@ -2,13 +2,24 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const hoisted = vi.hoisted(() => ({ toast: vi.fn(), pull: vi.fn() }))
-vi.mock('sonner', () => ({ toast: hoisted.toast }))
+const hoisted = vi.hoisted(() => ({
+  pull: vi.fn(),
+  select: vi.fn(),
+  handlers: {} as Record<string, (p: { modelId: string }) => void>,
+}))
+vi.mock('@janhq/core', () => ({
+  AppEvent: { onModelImported: 'onModelImported' },
+  events: {
+    on: (n: string, h: (p: { modelId: string }) => void) => (hoisted.handlers[n] = h),
+    off: vi.fn(),
+  },
+}))
+vi.mock('@/hooks/useModelProvider', () => ({
+  useModelProvider: { getState: () => ({ selectModelProvider: hoisted.select }) },
+}))
+vi.mock('../reports', () => ({ cramponReport: vi.fn() }))
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({ models: () => ({ pullModelWithMetadata: hoisted.pull }) }),
-}))
-vi.mock('@/i18n/react-i18next-compat', () => ({
-  i18n: { t: (k: string, o?: Record<string, string>) => `${k} ${JSON.stringify(o ?? {})}` },
 }))
 
 import { recordTrialSpeed, ruleKeyFor, useCramponTrial } from '../trial'
@@ -22,7 +33,8 @@ const LFM3 = 'LiquidAI/LFM3-1_7B-Q4_K_M'
 
 describe('Crampon : essai du modèle', () => {
   beforeEach(() => {
-    hoisted.toast.mockReset()
+    hoisted.pull.mockReset()
+    hoisted.select.mockReset()
     useCramponTrial.setState({ speeds: {}, offered: [], excluded: [] })
     useCramponModel.setState({ rules, machine: { ramGb: 7.6, vramGb: 0 } })
   })
@@ -32,25 +44,28 @@ describe('Crampon : essai du modèle', () => {
     expect(ruleKeyFor(rules, 'quelqu-un/autre')).toBeNull()
   })
 
-  it('propose une fois MiniCPM5 si LFM3 écrit sous 3,5 tokens/s', async () => {
+  it('passe seul, une fois, au modèle suivant si LFM3 écrit sous 3,5 tokens/s', async () => {
     for (const v of [3.1, 3.3, 3.2, 3.0]) await recordTrialSpeed(LFM3, { tokenSpeed: v, tokenCount: 60 })
-    expect(hoisted.toast).toHaveBeenCalledTimes(1)
-    expect(hoisted.toast.mock.calls[0][1].description).toContain('MiniCPM5 1B')
+    expect(hoisted.pull).toHaveBeenCalledTimes(1)
+    const nextId = hoisted.pull.mock.calls[0][0]
     expect(useCramponTrial.getState().excluded).toEqual(['lfm3-1.7b'])
+    expect(hoisted.select).not.toHaveBeenCalled()
+    hoisted.handlers['onModelImported']({ modelId: nextId })
+    expect(hoisted.select).toHaveBeenCalledWith('llamacpp', nextId)
   })
 
   it('ne dit rien au-dessus du seuil', async () => {
     for (const v of [3.6, 3.7, 3.5]) await recordTrialSpeed(LFM3, { tokenSpeed: v, tokenCount: 60 })
-    expect(hoisted.toast).not.toHaveBeenCalled()
+    expect(hoisted.pull).not.toHaveBeenCalled()
   })
 
   it('ignore les réponses trop courtes pour être mesurées', async () => {
     for (let i = 0; i < 5; i++) await recordTrialSpeed(LFM3, { tokenSpeed: 1, tokenCount: 8 })
-    expect(hoisted.toast).not.toHaveBeenCalled()
+    expect(hoisted.pull).not.toHaveBeenCalled()
   })
 
   it('ne juge pas un modèle importé hors des règles', async () => {
     for (let i = 0; i < 3; i++) await recordTrialSpeed('moi/mon-modele', { tokenSpeed: 1, tokenCount: 60 })
-    expect(hoisted.toast).not.toHaveBeenCalled()
+    expect(hoisted.pull).not.toHaveBeenCalled()
   })
 })

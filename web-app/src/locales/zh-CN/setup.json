@@ -1,7 +1,5 @@
 {
   "quickStartFailed": "出现了些问题，请重试。",
-  "modelInstalled": "已安装",
-  "fallbackModelName": "Crampon 模型",
   "stageModel": "您的首个模型",
   "checkModelResolving": "正查找推荐模型...",
   "checkModelWaiting": "{{model}} ({{size}}) 可供下载",

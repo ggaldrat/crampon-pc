@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cpu, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { UI_TEXT } from '@crampon/commun'
 import {
   SidebarFooter,
@@ -7,19 +7,16 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
-import { CramponModelDialog } from './ModelDialog'
 import { CramponAboutDialog } from './AboutDialog'
 
 /**
- * Bas de la barre latérale, comme le tiroir du téléphone : Model, About.
- * Les réglages sont cachés (décision du 22/12/2026).
+ * Bas de la barre latérale, comme le tiroir du téléphone : About seulement.
+ * Ni réglages ni choix de modèle (décisions du 22/12/2026) : About dit
+ * quel modèle Crampon a choisi.
  */
 export function CramponSidebarLinks() {
-  const [open, setOpen] = useState<'model' | 'about' | null>(null)
-  const links = [
-    { id: 'model' as const, label: UI_TEXT.model, icon: Cpu },
-    { id: 'about' as const, label: UI_TEXT.about, icon: Info },
-  ]
+  const [open, setOpen] = useState<'about' | null>(null)
+  const links = [{ id: 'about' as const, label: UI_TEXT.about, icon: Info }]
   return (
     <SidebarFooter className="border-t border-sidebar-border px-1 pt-2">
       <SidebarMenu>
@@ -32,10 +29,6 @@ export function CramponSidebarLinks() {
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
-      <CramponModelDialog
-        open={open === 'model'}
-        onOpenChange={(o) => setOpen(o ? 'model' : null)}
-      />
       <CramponAboutDialog
         open={open === 'about'}
         onOpenChange={(o) => setOpen(o ? 'about' : null)}

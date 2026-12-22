@@ -2815,12 +2815,17 @@ const ChatInput = memo(function ChatInput({
                 </div>
 
                 <div className="flex min-w-0 shrink items-center justify-end gap-2 @max-[520px]/composer:flex-1 @max-[360px]/composer:gap-1">
-                  <ComposerModelPicker
-                    model={model}
-                    useLastUsedModel={initialMessage}
-                    onModelChange={onModelChange}
-                    className="min-w-0 @max-[520px]/composer:max-w-full shrink"
-                  />
+                  {/* Crampon : le modèle n'est plus montré ni choisi ici
+                      (22/12/2026) ; le sélecteur reste monté, caché, pour
+                      garder sa logique de modèle par défaut. */}
+                  <div className="hidden" aria-hidden>
+                    <ComposerModelPicker
+                      model={model}
+                      useLastUsedModel={initialMessage}
+                      onModelChange={onModelChange}
+                      className="min-w-0 @max-[520px]/composer:max-w-full shrink"
+                    />
+                  </div>
 
                   {isStreaming || toolsRunning ? (
                     <Tooltip>

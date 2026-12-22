@@ -225,12 +225,12 @@ describe('SetupScreen', () => {
       expect(currentPage()).toBe('model')
     })
 
-    it('shows the logo, the tagline and the Best for badge', async () => {
+    it('shows the logo, the tagline and Getting ready, no choice', async () => {
       await renderSetup()
       expect(screen.getByText('Private AI, on this computer.')).toBeInTheDocument()
-      expect(screen.getByText('Best for this computer')).toBeInTheDocument()
-      expect(screen.getByText('Jan Model')).toBeInTheDocument()
-      expect(screen.getByText('2 GB')).toBeInTheDocument()
+      expect(screen.getByText(/Getting ready/)).toBeInTheDocument()
+      expect(screen.queryByText('Jan Model')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('setup-download')).not.toBeInTheDocument()
     })
 
     it('shows dependency install advice inline', async () => {
@@ -249,33 +249,9 @@ describe('SetupScreen', () => {
     })
   })
 
-  describe('model page', () => {
-    it('offers exactly one model card', async () => {
-      await renderPastSetup()
-      expect(screen.getAllByTestId('setup-model-card')).toHaveLength(1)
-    })
-
-    it('renders the card before the metadata lands', async () => {
-      hoisted.janModel = null
-
-      await renderPastSetup()
-
-      expect(screen.getByTestId('setup-model-card')).toBeInTheDocument()
-    })
-
-    // The action belongs with the model it acts on.
-    it('puts the download action on the card', async () => {
-      await renderPastSetup()
-
-      expect(screen.getByTestId('setup-model-card')).toContainElement(
-        screen.getByTestId('setup-download')
-      )
-    })
-
-    it('downloads from the card action', async () => {
-      await renderPastSetup()
-      fireEvent.click(screen.getByTestId('setup-download'))
-
+  describe('automatic download', () => {
+    it('downloads the model for this computer on its own', async () => {
+      await renderSetup()
       await waitFor(() =>
         expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledWith(
           'jan-q4_k_m',
@@ -285,11 +261,23 @@ describe('SetupScreen', () => {
           true
         )
       )
+      expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledTimes(1)
     })
 
-    // Matches the Hub: the button gives way to a progress bar rather than
-    // sitting there looking pressable.
-    it('replaces the action with progress while downloading', async () => {
+    it('waits for the metadata before downloading', async () => {
+      hoisted.janModel = null
+      const { rerender } = await renderSetup()
+      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
+      hoisted.janModel = sampleModel
+      await act(async () => {
+        rerender(<SetupScreen />)
+      })
+      await waitFor(() =>
+        expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledTimes(1)
+      )
+    })
+
+    it('shows the progress while downloading', async () => {
       hoisted.downloadStore.downloads = {
         'jan-q4_k_m': {
           name: 'jan-q4_k_m',
@@ -298,58 +286,14 @@ describe('SetupScreen', () => {
           total: 2_000_000_000,
         },
       }
-
-      await renderPastSetup()
-
-      expect(screen.queryByTestId('setup-download')).not.toBeInTheDocument()
-      expect(screen.getByText('Downloading · 25%')).toBeInTheDocument()
+      await renderSetup()
+      expect(screen.getByText('Getting ready · 25%')).toBeInTheDocument()
+      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
     })
 
-    // Crampon : pas de Hub.
     it('offers no way to the Hub', async () => {
-      await renderPastSetup()
+      await renderSetup()
       expect(screen.queryByText('setup:exploreHub')).not.toBeInTheDocument()
-    })
-
-    it('queues the download until the metadata lands, keeping the HF token', async () => {
-      hoisted.janModel = null
-      const { rerender } = await renderPastSetup()
-
-      fireEvent.click(screen.getByTestId('setup-download'))
-      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
-
-      hoisted.janModel = sampleModel
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
-      await waitFor(() =>
-        expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledWith(
-          'jan-q4_k_m',
-          '/models/q4',
-          '/mmproj',
-          'hf-token',
-          true
-        )
-      )
-    })
-
-    it('shows an error toast when the queued download loses its metadata', async () => {
-      hoisted.janModel = null
-      const { rerender } = await renderPastSetup()
-      fireEvent.click(screen.getByTestId('setup-download'))
-
-      hoisted.metadataError = new Error('fail')
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
-      expect(hoisted.toastMock.error).toHaveBeenCalled()
-    })
-
-    it('does not start a download on its own', async () => {
-      await renderPastSetup()
-      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
     })
   })
 

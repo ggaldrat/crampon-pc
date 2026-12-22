@@ -1,7 +1,5 @@
 {
   "quickStartFailed": "Something went wrong. Please try again.",
-  "modelInstalled": "Installed",
-  "fallbackModelName": "Crampon Model",
   "stageModel": "Best for this computer",
   "checkModelResolving": "Choosing a model…",
   "checkModelWaiting": "{{model}} · {{size}}",
