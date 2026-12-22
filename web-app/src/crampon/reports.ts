@@ -5,6 +5,7 @@
  */
 import { fetch as httpFetch } from '@tauri-apps/plugin-http'
 import { Reporter } from '@crampon/commun'
+import { getVersion } from '@tauri-apps/api/app'
 import { getServiceHub } from '@/hooks/useServiceHub'
 
 const FLUSH_EVERY_MS = 5 * 60 * 1000
@@ -65,14 +66,23 @@ export async function startCramponReports(): Promise<void> {
         await new Promise((r) => setTimeout(r, 1000))
       }
     }
+    const usage = await getServiceHub()
+      .hardware()
+      .getSystemUsage()
+      .catch(() => null)
     r.report('app_start', {
-      app: VERSION,
+      // version de l'AppImage (VERSION est celle de Jan)
+      app: await getVersion().catch(() => VERSION),
       os: hw ? `${hw.os_type} ${hw.os_name}` : 'linux',
       cpu: hw?.cpu?.name,
       cores: hw?.cpu?.core_count,
       // octets, comme sur le téléphone
       totalMemory: hw ? (hw.ram?.total || hw.total_memory) * MB : undefined,
-      availableMemory: hw?.ram?.available ? hw.ram.available * MB : undefined,
+      availableMemory: hw?.ram?.available
+        ? hw.ram.available * MB
+        : usage && usage.total_memory
+          ? (usage.total_memory - usage.used_memory) * MB
+          : undefined,
       gpus: hw?.gpus.map((g) => ({
         name: g.name,
         type: g.vulkan_info?.device_type ?? (g.nvidia_info ? 'nvidia' : ''),

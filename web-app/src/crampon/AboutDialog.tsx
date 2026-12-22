@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { getVersion } from '@tauri-apps/api/app'
 import { UI_TEXT, tagline } from '@crampon/commun'
 import {
   Dialog,
@@ -14,6 +16,12 @@ export function CramponAboutDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const [version, setVersion] = useState('')
+  useEffect(() => {
+    getVersion()
+      .then(setVersion)
+      .catch(() => setVersion(VERSION))
+  }, [])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm" data-testid="crampon-about-dialog">
@@ -24,7 +32,7 @@ export function CramponAboutDialog({
             className="mb-2 size-14 rounded-2xl"
           />
           <DialogTitle>
-            {UI_TEXT.appName} {VERSION}
+            {UI_TEXT.appName} {version}
           </DialogTitle>
           <p className="text-sm text-muted-foreground">{tagline('computer')}</p>
         </DialogHeader>

@@ -9,13 +9,15 @@ import {
   type TitlebarLayout,
   DEFAULT_TITLEBAR_LAYOUT,
 } from '@/stores/titlebar-layout-store'
+import { withAllButtons } from '@/crampon/windowButtons'
 
 // The native command always returns both sides, but a malformed/partial payload
 // must not crash the render — coerce to arrays and fall back to defaults.
-const sanitizeLayout = (l: Partial<TitlebarLayout> | null | undefined): TitlebarLayout => ({
-  left: Array.isArray(l?.left) ? l.left : DEFAULT_TITLEBAR_LAYOUT.left,
-  right: Array.isArray(l?.right) ? l.right : DEFAULT_TITLEBAR_LAYOUT.right,
-})
+const sanitizeLayout = (l: Partial<TitlebarLayout> | null | undefined): TitlebarLayout =>
+  withAllButtons({
+    left: Array.isArray(l?.left) ? l.left : DEFAULT_TITLEBAR_LAYOUT.left,
+    right: Array.isArray(l?.right) ? l.right : DEFAULT_TITLEBAR_LAYOUT.right,
+  })
 
 export const WindowControls = () => {
   // getCurrentWebviewWindow() returns a fresh instance each call; memoize so it
