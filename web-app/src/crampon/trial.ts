@@ -55,12 +55,13 @@ export async function recordTrialSpeed(
 ): Promise<void> {
   if (!modelId) return
   const trial = useCramponTrial.getState()
-  if (trial.offered.includes(modelId)) return
   const before = trial.speeds[modelId] ?? []
   const list = addSpeedSample(before, speed.tokenSpeed, speed.tokenCount)
   if (list === before) return
+  // La vitesse est toujours notée (About l'affiche) ; un modèle déjà jugé
+  // lent ne déclenche pas un second changement.
   useCramponTrial.setState({ speeds: { ...trial.speeds, [modelId]: list } })
-  if (list.length < SAMPLES) return
+  if (trial.offered.includes(modelId) || list.length < SAMPLES) return
 
   const store = useCramponModel.getState()
   if (!store.rules || !store.machine) await store.fetchLatestJanModel()

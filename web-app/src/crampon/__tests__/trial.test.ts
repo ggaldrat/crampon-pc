@@ -54,6 +54,13 @@ describe('Crampon : essai du modèle', () => {
     expect(hoisted.select).toHaveBeenCalledWith('llamacpp', nextId)
   })
 
+  it('continue de noter la vitesse d\'un modèle déjà jugé lent (About)', async () => {
+    useCramponTrial.setState({ offered: [LFM3] })
+    for (const v of [4.4, 4.5, 4.3]) await recordTrialSpeed(LFM3, { tokenSpeed: v, tokenCount: 60 })
+    expect(useCramponTrial.getState().speeds[LFM3]).toEqual([4.4, 4.5, 4.3])
+    expect(hoisted.pull).not.toHaveBeenCalled()
+  })
+
   it('ne dit rien au-dessus du seuil', async () => {
     for (const v of [3.6, 3.7, 3.5]) await recordTrialSpeed(LFM3, { tokenSpeed: v, tokenCount: 60 })
     expect(hoisted.pull).not.toHaveBeenCalled()
