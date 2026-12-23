@@ -9,6 +9,17 @@ import {
 import { manifest } from '@/lib/extensions/__tests__/fixtures'
 import { toolWireName } from '@/lib/extensions/tools'
 
+
+// Ces tests couvrent les actions de Jan ; Crampon les masque
+// (CRAMPON_EXTRA_ACTIONS), vérifié dans le test « Crampon » plus bas.
+const cramponFlags = vi.hoisted(() => ({ extra: true }))
+vi.mock('@/crampon/config', async (orig) => ({
+  ...(await orig<typeof import('@/crampon/config')>()),
+  get CRAMPON_EXTRA_ACTIONS() {
+    return cramponFlags.extra
+  },
+}))
+
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))

@@ -18,6 +18,17 @@ const setPromptMock = vi.fn((val: string) => {
 const addToHistoryMock = vi.fn()
 const navigateHistoryMock = vi.fn()
 
+
+// Ces tests couvrent les actions de Jan ; Crampon les masque
+// (CRAMPON_EXTRA_ACTIONS), vérifié dans le test « Crampon » plus bas.
+const cramponFlags = vi.hoisted(() => ({ extra: true }))
+vi.mock('@/crampon/config', async (orig) => ({
+  ...(await orig<typeof import('@/crampon/config')>()),
+  get CRAMPON_EXTRA_ACTIONS() {
+    return cramponFlags.extra
+  },
+}))
+
 vi.mock('@/hooks/usePrompt', () => ({
   usePrompt: (selector: any) =>
     selector({
@@ -775,6 +786,19 @@ describe('ChatInput', () => {
     // the same store when it builds its tool set -- so the toggle travels.
     // Crampon : la recherche web de Jan est coupée (CRAMPON_BUILTIN_TOOLS),
     // son interrupteur ne servirait à rien et pourrait se perdre.
+    it('Crampon : pas de menu +', () => {
+      const { unmount } = renderInput()
+      expect(screen.getByLabelText('common:composer.addControls')).toBeInTheDocument()
+      unmount()
+      cramponFlags.extra = false
+      try {
+        renderInput()
+        expect(screen.queryByLabelText('common:composer.addControls')).toBeNull()
+      } finally {
+        cramponFlags.extra = true
+      }
+    })
+
     it('hides the web-search toggle', () => {
       useWebSearchConfig.setState({ webSearchEnabled: true })
       renderInput()

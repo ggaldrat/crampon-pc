@@ -4,6 +4,17 @@ import '@testing-library/jest-dom'
 
 // ---- Module mocks ----------------------------------------------------------
 
+
+// Ces tests couvrent les actions de Jan ; Crampon les masque
+// (CRAMPON_EXTRA_ACTIONS), vérifié dans le test « Crampon » plus bas.
+const cramponFlags = vi.hoisted(() => ({ extra: true }))
+vi.mock('@/crampon/config', async (orig) => ({
+  ...(await orig<typeof import('@/crampon/config')>()),
+  get CRAMPON_EXTRA_ACTIONS() {
+    return cramponFlags.extra
+  },
+}))
+
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({
     t: (k: string, opts?: Record<string, unknown>) =>
@@ -345,6 +356,29 @@ describe('MessageItem', () => {
     )
     fireEvent.click(screen.getByTestId('edit-btn'))
     expect(onEdit).toHaveBeenCalledWith('msg-1', expect.stringContaining('original'))
+  })
+
+  it('Crampon : ni modifier, ni supprimer, ni redemander sous la question', () => {
+    cramponFlags.extra = false
+    try {
+      render(
+        <MessageItem
+          message={
+            makeMsg({ role: 'user', parts: [{ type: 'text', text: 'x' }] }) as any
+          }
+          isFirstMessage
+          isLastMessage
+          status={'ready' as any}
+          onDelete={vi.fn()}
+          onRetry={vi.fn()}
+          onEdit={vi.fn()}
+        />
+      )
+      expect(screen.queryByTestId('delete-btn')).toBeNull()
+      expect(document.querySelector('time')).toBeNull()
+    } finally {
+      cramponFlags.extra = true
+    }
   })
 
   it('fires onDelete when delete dialog button clicked', () => {

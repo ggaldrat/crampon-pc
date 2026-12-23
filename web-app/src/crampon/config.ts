@@ -67,6 +67,13 @@ export const CRAMPON_REMOVED_NAV = [
  */
 export const CRAMPON_BUILTIN_TOOLS = false
 
+/**
+ * Menu + du champ de saisie et actions secondaires sous les messages
+ * (mémoriser, modifier, supprimer, menu « … », heure, vitesse) : masqués.
+ * Restent Copier, Régénérer et Continuer ; la vitesse est dans About.
+ */
+export const CRAMPON_EXTRA_ACTIONS = false
+
 /** Raisonnement du modèle : toujours désactivé, comme sur le téléphone. */
 export const CRAMPON_REASONING = false
 

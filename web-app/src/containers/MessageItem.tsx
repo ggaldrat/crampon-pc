@@ -3,6 +3,7 @@ import { memo, useState, useCallback, useEffect, useMemo } from 'react'
 import type { UIMessage, ChatStatus } from 'ai'
 import { RenderMarkdown } from './RenderMarkdown'
 import { dropStrayThinking } from '@/crampon/text'
+import { CRAMPON_EXTRA_ACTIONS } from '@/crampon/config'
 import { cn } from '@/lib/utils'
 import { usedSkillNames } from '@/lib/agentActivity'
 
@@ -795,6 +796,7 @@ export const MessageItem = memo(
             hover or focus. */}
         {message.role === 'user' && !hideActions && (
           <div className="-mr-1.5 mt-0.5 flex items-center justify-end gap-2.5 text-muted-foreground text-xs">
+            {CRAMPON_EXTRA_ACTIONS && (
             <time
               className={cn('text-muted-foreground', hoverReveal)}
               dateTime={createdAtIso}
@@ -802,7 +804,9 @@ export const MessageItem = memo(
             >
               {formatMessageTime(createdAt)}
             </time>
+            )}
             <div className={cn('flex items-center', FOOTER_ICON_BUTTONS)}>
+              {CRAMPON_EXTRA_ACTIONS && (
               <div className={cn('flex items-center', hoverReveal)}>
                 {/* Editing re-runs the turn, so with no model it is hidden
                     rather than shown disabled. */}
@@ -848,6 +852,7 @@ export const MessageItem = memo(
                   />
                 )}
               </div>
+              )}
               {/* Shown at rest when there are versions, beside copy. */}
               {versionNav}
               {copyButton}
@@ -897,16 +902,16 @@ export const MessageItem = memo(
                   too, so the pair sits at the leading edge together). */}
               {versionNav}
               <div className={cn('flex items-center', hoverReveal)}>
-                <RememberButton text={getFullTextContent()} />
+                {CRAMPON_EXTRA_ACTIONS && <RememberButton text={getFullTextContent()} />}
 
-                {onEdit && selectedModel && !isStreaming && (
+                {CRAMPON_EXTRA_ACTIONS && onEdit && selectedModel && !isStreaming && (
                   <EditMessageDialog
                     message={getFullTextContent()}
                     onSave={handleEdit}
                   />
                 )}
 
-                {onDelete && !isStreaming && (
+                {CRAMPON_EXTRA_ACTIONS && onDelete && !isStreaming && (
                   <DeleteMessageDialog onDelete={handleDelete} />
                 )}
 
@@ -925,7 +930,7 @@ export const MessageItem = memo(
                     </Button>
                   )}
 
-                {threadId && (
+                {CRAMPON_EXTRA_ACTIONS && threadId && (
                   <ContributedOverflowMenu
                     location="message/actions"
                     context={{
@@ -939,6 +944,7 @@ export const MessageItem = memo(
               </div>
             </div>
 
+            {CRAMPON_EXTRA_ACTIONS && (
             <div
               className={cn(
                 'flex items-center gap-4',
@@ -956,6 +962,7 @@ export const MessageItem = memo(
               )}
               <TokenSpeedIndicator streaming={isStreaming} metadata={metadata} />
             </div>
+            )}
           </div>
         )}
 

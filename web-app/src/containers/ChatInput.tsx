@@ -1,5 +1,5 @@
 import TextareaAutosize from 'react-textarea-autosize'
-import { CRAMPON_BUILTIN_TOOLS } from '@/crampon/config'
+import { CRAMPON_BUILTIN_TOOLS, CRAMPON_EXTRA_ACTIONS } from '@/crampon/config'
 import { cn, formatBytes } from '@/lib/utils'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
@@ -2365,6 +2365,7 @@ const ChatInput = memo(function ChatInput({
                 >
                   <div className={cn('px-1 flex flex-nowrap items-center gap-1')}>
                     {/* All actions stay in this menu when narrow composers hide inline shortcuts. */}
+                    {CRAMPON_EXTRA_ACTIONS && (
                     <DropdownMenu
                       open={optionsOpen}
                       onOpenChange={(open) => {
@@ -2620,6 +2621,7 @@ const ChatInput = memo(function ChatInput({
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    )}
                     <div
                       className={cn(
                         'flex items-center gap-1 @max-[520px]/composer:hidden',
