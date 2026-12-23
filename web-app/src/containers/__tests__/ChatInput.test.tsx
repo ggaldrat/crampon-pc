@@ -773,13 +773,14 @@ describe('ChatInput', () => {
 
     // Web access is a global capability both surfaces honour -- Cowork reads
     // the same store when it builds its tool set -- so the toggle travels.
-    it('offers the web-search toggle on every surface', () => {
+    // Crampon : la recherche web de Jan est coupée (CRAMPON_BUILTIN_TOOLS),
+    // son interrupteur ne servirait à rien et pourrait se perdre.
+    it('hides the web-search toggle', () => {
       useWebSearchConfig.setState({ webSearchEnabled: true })
       renderInput()
-      // One menu entry plus the inline shortcut shown while it is on.
-      expect(icons('world-search')).toBe(2)
+      expect(icons('world-search')).toBe(0)
       renderInput({ ownsToolSet: false })
-      expect(icons('world-search')).toBeGreaterThan(0)
+      expect(icons('world-search')).toBe(0)
     })
 
     // Its only switch is Settings > Agent Tools now. In the composer it read as

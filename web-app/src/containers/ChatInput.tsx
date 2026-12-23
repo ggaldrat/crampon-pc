@@ -2501,7 +2501,7 @@ const ChatInput = memo(function ChatInput({
                                 : t('common:browse')}
                             </DropdownMenuCheckboxItem>
                           )}
-                        {!effectiveAgentMode && selectedModel?.capabilities?.includes('tools') && (
+                        {CRAMPON_BUILTIN_TOOLS && !effectiveAgentMode && selectedModel?.capabilities?.includes('tools') && (
                           <DropdownMenuCheckboxItem indicatorAlign="right" checked={webSearchEnabled} onSelect={(event) => event.preventDefault()} disabled={isStreaming} onCheckedChange={(checked) => setWebSearchEnabled(checked === true)}>
                             <IconWorldSearch size={18} />
                             {t('common:web_search')}
@@ -2733,7 +2733,7 @@ const ChatInput = memo(function ChatInput({
                         </Tooltip>
                         )}
 
-                      {!effectiveAgentMode &&
+                      {CRAMPON_BUILTIN_TOOLS && !effectiveAgentMode &&
                         selectedModel?.capabilities?.includes('tools') &&
                         webSearchEnabled && (
                           <Tooltip>
