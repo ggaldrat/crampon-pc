@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getVersion } from '@tauri-apps/api/app'
-import { UI_TEXT, formatSize, median, tagline } from '@crampon/commun'
+import { useEffect } from 'react'
+import { CRAMPON_VERSION, UI_TEXT, formatSize, median, tagline } from '@crampon/commun'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useCramponModel } from './useCramponModel'
 import { ruleKeyFor, useCramponTrial } from './trial'
@@ -19,12 +18,8 @@ export function CramponAboutDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const [version, setVersion] = useState('')
-  useEffect(() => {
-    getVersion()
-      .then(setVersion)
-      .catch(() => setVersion(VERSION))
-  }, [])
+  // Numéro commun au téléphone et au PC (crampon-commun/src/version.ts).
+  const version = CRAMPON_VERSION
   // Ce que Crampon a choisi : seul endroit où le modèle est nommé.
   const selected = useModelProvider((st) => st.selectedModel)
   const { rules, machine, fetchLatestJanModel } = useCramponModel()

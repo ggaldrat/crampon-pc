@@ -4,8 +4,7 @@
  * Tauri (pas de CORS), file gardée dans localStorage. Versions d'essai.
  */
 import { fetch as httpFetch } from '@tauri-apps/plugin-http'
-import { Reporter } from '@crampon/commun'
-import { getVersion } from '@tauri-apps/api/app'
+import { CRAMPON_VERSION, Reporter } from '@crampon/commun'
 import { getServiceHub } from '@/hooks/useServiceHub'
 
 const FLUSH_EVERY_MS = 5 * 60 * 1000
@@ -71,8 +70,8 @@ export async function startCramponReports(): Promise<void> {
       .getSystemUsage()
       .catch(() => null)
     r.report('app_start', {
-      // version de l'AppImage (VERSION est celle de Jan)
-      app: await getVersion().catch(() => VERSION),
+      // numéro commun au téléphone et au PC (crampon-commun/src/version.ts)
+      app: CRAMPON_VERSION,
       os: hw ? `${hw.os_type} ${hw.os_name}` : 'linux',
       cpu: hw?.cpu?.name,
       cores: hw?.cpu?.core_count,

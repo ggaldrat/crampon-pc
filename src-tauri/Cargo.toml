@@ -1,7 +1,7 @@
 [package]
 # Crampon : ce nom décide aussi du dossier de données (~/.local/share/Crampon).
 name = "Crampon"
-version = "0.8.8"
+version = "0.12.0"
 description = "Use offline LLMs with your own data. Run open source models like Llama2 or Falcon on your internal computers/servers."
 authors = ["Jan <service@jan.ai>"]
 license = "Apache-2.0"
