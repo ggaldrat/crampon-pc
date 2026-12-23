@@ -264,7 +264,8 @@ const ChatInput = memo(function ChatInput({
   // When projectId is present, treat as normal chat (disable agent mode UI)
   const effectiveAgentMode = isAgentMode && !projectId
   // Gate for the controls that shape which tools the model is offered.
-  const showToolControls = ownsToolSet && !effectiveAgentMode
+  // Crampon : ni terminal, ni navigateur, ni outils MCP dans le champ de saisie.
+  const showToolControls = CRAMPON_EXTRA_ACTIONS && ownsToolSet && !effectiveAgentMode
   const webSearchEnabled = useWebSearchConfig((s) => s.webSearchEnabled)
   const setWebSearchEnabled = useWebSearchConfig((s) => s.setWebSearchEnabled)
   const shellEnabled = useChatShell((s) => s.shellEnabled)
