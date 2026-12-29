@@ -20,6 +20,8 @@ import { EngineManager, type AIEngine } from '@janhq/core'
 import {
   CRAMPON_VERSION,
   failedSince,
+  MIN_SPEED,
+  slowModels,
   mayDownload,
   UPDATE_CHECK,
   UPDATE_EVENTS,
@@ -50,14 +52,15 @@ export const useCramponFollow = create<FollowState>()(
   })
 )
 
-const idOf = (rules: PcRules, key: string) => toCatalogModel(rules.models[key]).quants![0].model_id
+const idOf = (rules: PcRules, key: string) =>
+  toCatalogModel(rules.models[key]).quants![0].model_id
 
 /** Les entrées de la règle commune, à partir des règles PC. */
 export function updateInputs(
   rules: PcRules,
   machine: Machine,
   current: string | undefined,
-  excludedKeys: string[],
+  speeds: Record<string, number[]>,
   failed: string[]
 ) {
   // la gamme de la machine, modèles qui tiennent en mémoire, dans l'ordre
@@ -66,7 +69,8 @@ export function updateInputs(
   return {
     tier: keys.map((k) => idOf(rules, k)),
     current,
-    tooSlow: excludedKeys.filter((k) => rules.models[k]).map((k) => idOf(rules, k)),
+    // 0.14 : trop lents d'après leurs dernières vitesses, jamais pour toujours
+    tooSlow: slowModels(speeds, rules.min_tg_tok_s ?? MIN_SPEED.computer),
     failed,
   }
 }
@@ -92,16 +96,23 @@ async function loadAndCheck(modelId: string): Promise<UpdateSwapResult> {
     if (!provider) return 'failed'
     select(modelId)
     await getServiceHub().models().startModel(provider, modelId)
-    if (useModelProvider.getState().selectedModel?.id !== modelId) return 'replaced'
-    const engine = EngineManager.instance().get('llamacpp') as AIEngine | undefined
+    if (useModelProvider.getState().selectedModel?.id !== modelId)
+      return 'replaced'
+    const engine = EngineManager.instance().get('llamacpp') as
+      | AIEngine
+      | undefined
     const r = (await engine?.chat({
       model: modelId,
       messages: [{ role: 'user', content: UPDATE_CHECK.prompt }],
       max_tokens: UPDATE_CHECK.maxTokens,
       stream: false,
       chat_template_kwargs: { enable_thinking: false },
-    } as never)) as { choices?: { message?: { content?: string } }[] } | undefined
-    return updateCheckPassed(r?.choices?.[0]?.message?.content) ? 'ok' : 'failed'
+    } as never)) as
+      | { choices?: { message?: { content?: string } }[] }
+      | undefined
+    return updateCheckPassed(r?.choices?.[0]?.message?.content)
+      ? 'ok'
+      : 'failed'
   } catch {
     return 'failed'
   }
@@ -119,33 +130,57 @@ export async function followRulesHead(): Promise<void> {
     }
     const { rules, machine } = useCramponModel.getState()
     if (!rules || !machine) return
-    for (let i = 0; i < 30 && !useModelProvider.getState().selectedModel; i++) await pause(1000)
+    for (let i = 0; i < 30 && !useModelProvider.getState().selectedModel; i++)
+      await pause(1000)
     const mp = useModelProvider.getState()
     if (mp.selectedProvider !== 'llamacpp') return
     const current = mp.selectedModel?.id
     const f = useCramponFollow.getState()
     const failed = failedSince(f.failed, f.failedVersion, CRAMPON_VERSION)
     const target = updateTarget(
-      updateInputs(rules, machine, current, useCramponTrial.getState().excluded, failed)
+      updateInputs(
+        rules,
+        machine,
+        current,
+        useCramponTrial.getState().speeds,
+        failed
+      )
     )
     if (!target) return
     const has = () =>
-      !!useModelProvider.getState().getProviderByName('llamacpp')?.models.some((m) => m.id === target)
+      !!useModelProvider
+        .getState()
+        .getProviderByName('llamacpp')
+        ?.models.some((m) => m.id === target)
 
     // Point 2 : téléchargement sur une connexion non facturée seulement.
     if (!has()) {
-      const metered = await invoke<boolean | null>('crampon_metered').catch(() => null)
+      const metered = await invoke<boolean | null>('crampon_metered').catch(
+        () => null
+      )
       if (!mayDownload(metered)) {
         cramponReport(UPDATE_EVENTS.waitingNetwork, { to: target })
         return
       }
-      cramponReport(UPDATE_EVENTS.found, { from: current, to: target, rulesVersion: rules.rules_version })
-      const key = Object.keys(rules.models).find((k) => idOf(rules, k) === target)!
+      cramponReport(UPDATE_EVENTS.found, {
+        from: current,
+        to: target,
+        rulesVersion: rules.rules_version,
+      })
+      const key = Object.keys(rules.models).find(
+        (k) => idOf(rules, k) === target
+      )!
       const option = toCatalogModel(rules.models[key]).quants![0]
       try {
         await getServiceHub()
           .models()
-          .pullModelWithMetadata(option.model_id, option.path, undefined, undefined, true)
+          .pullModelWithMetadata(
+            option.model_id,
+            option.path,
+            undefined,
+            undefined,
+            true
+          )
       } catch {
         // réessayé au prochain lancement
       }
@@ -170,7 +205,11 @@ export async function followRulesHead(): Promise<void> {
     const result = await loadAndCheck(target)
     cramponReport(UPDATE_EVENTS.swap, { from: current, to: target, result })
     if (result === 'ok') {
-      if (current) await getServiceHub().models().deleteModel(current).catch(() => {})
+      if (current)
+        await getServiceHub()
+          .models()
+          .deleteModel(current)
+          .catch(() => {})
       return
     }
     if (result === 'replaced') return
@@ -179,7 +218,10 @@ export async function followRulesHead(): Promise<void> {
       failedVersion: CRAMPON_VERSION,
     })
     if (current) select(current)
-    await getServiceHub().models().deleteModel(target).catch(() => {})
+    await getServiceHub()
+      .models()
+      .deleteModel(target)
+      .catch(() => {})
   } catch (error) {
     cramponReport(UPDATE_EVENTS.error, { error: String(error) })
   }

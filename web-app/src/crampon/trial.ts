@@ -17,6 +17,7 @@ import {
   MIN_SPEED,
   SPEED_MIN_TOKENS,
   SPEED_SAMPLES,
+  slowModels,
   tooSlow,
 } from '@crampon/commun'
 import { cramponReport } from './reports'
@@ -72,8 +73,23 @@ export async function recordTrialSpeed(
   // Un modèle importé à la main n'est pas jugé : il n'est pas dans les règles.
   if (!key || speedNow === null) return
 
-  const excluded = [...new Set([...useCramponTrial.getState().excluded, key])]
-  useCramponTrial.setState((s) => ({ offered: [...s.offered, modelId], excluded }))
+  // 0.14 : écartés d'après leurs dernières vitesses seulement, jamais pour toujours
+  const slow = slowModels(
+    { ...useCramponTrial.getState().speeds, [modelId]: list },
+    rules.min_tg_tok_s ?? MIN_SPEED.computer
+  )
+  const excluded = [
+    ...new Set([
+      key,
+      ...slow
+        .map((id) => ruleKeyFor(rules, id))
+        .filter((k): k is string => !!k),
+    ]),
+  ]
+  useCramponTrial.setState((s) => ({
+    offered: [...s.offered, modelId],
+    excluded,
+  }))
   const next = pickModel(rules, machine, excluded)
   cramponReport('speed_slow', {
     model: modelId,
@@ -90,7 +106,13 @@ export async function recordTrialSpeed(
   switchWhenReady(option.model_id)
   void getServiceHub()
     .models()
-    .pullModelWithMetadata(option.model_id, option.path, undefined, undefined, true)
+    .pullModelWithMetadata(
+      option.model_id,
+      option.path,
+      undefined,
+      undefined,
+      true
+    )
 }
 
 /** Sélectionne ce modèle dès que Jan l'a importé. */
