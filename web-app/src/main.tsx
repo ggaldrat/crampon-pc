@@ -96,6 +96,8 @@ const boot = async () => {
   const router = createRouter({ routeTree })
   // Crampon : rapports de développement (versions d'essai).
   void import('./crampon/reports').then((m) => m.startCramponReports())
+  // Crampon 0.13 : le modèle installé suit la tête de gamme des règles.
+  void import('./crampon/follow').then((m) => m.followRulesHead())
 
   const rootElement = document.getElementById('root')!
   if (!rootElement.innerHTML) {
