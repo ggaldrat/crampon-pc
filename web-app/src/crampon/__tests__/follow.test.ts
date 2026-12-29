@@ -18,7 +18,7 @@ vi.mock('@/hooks/useAppState', () => ({
 vi.mock('../reports', () => ({ cramponReport: vi.fn() }))
 vi.mock('@/hooks/useServiceHub', () => ({ getServiceHub: () => ({}) }))
 
-import { noConversationOpen, updateInputs } from '../follow'
+import { engineReady, noConversationOpen, updateInputs } from '../follow'
 import { parseRules } from '../rules'
 
 const rules = parseRules(
@@ -69,5 +69,13 @@ describe('Crampon 0.13 : remplacement automatique (règle commune)', () => {
     expect(noConversationOpen('/', 0)).toBe(true)
     expect(noConversationOpen('/threads/abc', 0)).toBe(false)
     expect(noConversationOpen('/', 1)).toBe(false)
+  })
+  it('0.14 : attend le moteur avant de télécharger', async () => {
+    let n = 0
+    const wait = async () => {}
+    expect(await engineReady(() => (++n >= 3 ? {} : undefined), 10, wait)).toBe(
+      true
+    )
+    expect(await engineReady(() => undefined, 3, wait)).toBe(false)
   })
 })

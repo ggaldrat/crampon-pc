@@ -118,6 +118,19 @@ async function loadAndCheck(modelId: string): Promise<UpdateSwapResult> {
   }
 }
 
+/** Le moteur llama.cpp de Jan est enregistré (attente d'au plus 2 min). */
+export async function engineReady(
+  get: () => unknown = () => EngineManager.instance().get('llamacpp'),
+  tries = 120,
+  wait: (ms: number) => Promise<unknown> = pause
+): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    if (get()) return true
+    await wait(1000)
+  }
+  return !!get()
+}
+
 /** Au lancement (main.tsx). */
 export async function followRulesHead(): Promise<void> {
   try {
@@ -171,6 +184,18 @@ export async function followRulesHead(): Promise<void> {
         (k) => idOf(rules, k) === target
       )!
       const option = toCatalogModel(rules.models[key]).quants![0]
+      // 0.14 : le moteur de Jan n'est prêt qu'un peu après le lancement ;
+      // sans lui, la demande de téléchargement était ignorée sans erreur
+      // (ThinkPad, 29/12/2026).
+      if (!(await engineReady())) {
+        cramponReport(UPDATE_EVENTS.downloadFailed, {
+          to: target,
+          reason: 'engine_not_ready',
+        })
+        return
+      }
+      // Attend la fin du téléchargement (et non plus 20 s) ; réessayé au
+      // prochain lancement en cas d'échec.
       try {
         await getServiceHub()
           .models()
@@ -181,12 +206,21 @@ export async function followRulesHead(): Promise<void> {
             undefined,
             true
           )
-      } catch {
-        // réessayé au prochain lancement
+      } catch (error) {
+        cramponReport(UPDATE_EVENTS.downloadFailed, {
+          to: target,
+          reason: 'download',
+          error: String(error),
+        })
+        return
       }
-      for (let i = 0; i < 20 && !has(); i++) await pause(1000)
+      // la liste des modèles de Jan se met à jour juste après l'import
+      for (let i = 0; i < 60 && !has(); i++) await pause(1000)
       if (!has()) {
-        cramponReport(UPDATE_EVENTS.downloadFailed, { to: target })
+        cramponReport(UPDATE_EVENTS.downloadFailed, {
+          to: target,
+          reason: 'not_registered',
+        })
         return
       }
     }
