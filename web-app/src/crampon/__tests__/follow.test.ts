@@ -1,13 +1,16 @@
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { updateTarget } from '@crampon/commun'
 
-vi.mock('@janhq/core', () => ({ AppEvent: {}, events: { on: vi.fn(), off: vi.fn() } }))
+vi.mock('@janhq/core', () => ({ AppEvent: {}, events: { on: vi.fn(), off: vi.fn() }, EngineManager: {} }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 vi.mock('@/hooks/useModelProvider', () => ({ useModelProvider: { getState: () => ({}) } }))
+vi.mock('@/hooks/useAppState', () => ({ useAppState: { getState: () => ({}) } }))
 vi.mock('../reports', () => ({ cramponReport: vi.fn() }))
 vi.mock('@/hooks/useServiceHub', () => ({ getServiceHub: () => ({}) }))
 
-import { decide, ruleModelIds } from '../follow'
+import { noConversationOpen, updateInputs } from '../follow'
 import { parseRules } from '../rules'
 
 const rules = parseRules(
@@ -16,36 +19,30 @@ const rules = parseRules(
 const PETIT = { ramGb: 7.6, vramGb: 0 }
 const LFM3 = 'LiquidAI/LFM3-1_7B-Q4_K_M'
 const MINICPM = 'openbmb/MiniCPM5-1B-Q4_K_M'
+const cible = (current: string | undefined, excluded: string[] = [], failed: string[] = []) =>
+  updateTarget(updateInputs(rules, PETIT, current, excluded, failed))
 
-describe('Crampon 0.13 : le modèle suit la tête de gamme', () => {
+describe('Crampon 0.13 : remplacement automatique (règle commune)', () => {
+  it('donne la gamme de la machine dans l’ordre des règles', () => {
+    expect(updateInputs(rules, PETIT, LFM3, [], []).tier).toEqual([LFM3, MINICPM])
+  })
   it('ne fait rien quand le modèle choisi est déjà la tête', () => {
-    expect(decide(rules, PETIT, LFM3, [], []).action).toBe('none')
+    expect(cible(LFM3)).toBeNull()
   })
-
-  it('passe à la tête quand le modèle choisi vient des règles', () => {
-    const d = decide(rules, PETIT, MINICPM, [], [])
-    expect(d).toMatchObject({ action: 'switch', modelId: LFM3, key: 'lfm3-1.7b' })
+  it('passe à la tête depuis un autre modèle, même sorti des règles', () => {
+    expect(cible(MINICPM)).toBe(LFM3)
+    expect(cible('LiquidAI/LFM2_5-1_2B-Thinking-Q4_K_M')).toBe(LFM3)
   })
-
-  it('suit aussi un ancien modèle des règles qui en est sorti', () => {
-    const ancien = 'LiquidAI/LFM2_5-1_2B-Thinking-Q4_K_M'
-    expect(decide(rules, PETIT, ancien, [], []).action).toBe('none')
-    expect(decide(rules, PETIT, ancien, [], [ancien]).action).toBe('switch')
+  it('ne revient pas à un modèle trop lent ou échoué ici', () => {
+    expect(cible(MINICPM, ['lfm3-1.7b'])).toBeNull()
+    expect(cible(MINICPM, [], [LFM3])).toBeNull()
   })
-
-  it('ne remplace jamais un modèle importé à la main', () => {
-    expect(decide(rules, PETIT, 'moi/mon-modele', [], []).action).toBe('none')
-  })
-
-  it("ne revient pas à un modèle jugé trop lent ici", () => {
-    expect(decide(rules, PETIT, MINICPM, ['lfm3-1.7b'], []).action).toBe('none')
-  })
-
   it("ne fait rien avant l'accueil", () => {
-    expect(decide(rules, PETIT, undefined, [], []).action).toBe('none')
+    expect(cible(undefined)).toBeNull()
   })
-
-  it('connaît les identifiants des modèles des règles', () => {
-    expect(ruleModelIds(rules)).toContain(LFM3)
+  it('attend qu’aucune conversation ne soit ouverte', () => {
+    expect(noConversationOpen('/', 0)).toBe(true)
+    expect(noConversationOpen('/threads/abc', 0)).toBe(false)
+    expect(noConversationOpen('/', 1)).toBe(false)
   })
 })

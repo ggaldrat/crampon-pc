@@ -91,9 +91,53 @@ pub async fn crampon_rules() -> Result<String, String> {
     }
 }
 
+/// Valeur `Metered` de NetworkManager (« u 4 ») : Some(true) si la connexion est
+/// facturée au volume (1 oui, 3 sans doute), Some(false) si non (2, 4), None si
+/// on ne sait pas (0, ou pas de réponse).
+pub fn parse_metered(out: &str) -> Option<bool> {
+    match out.trim().strip_prefix("u ")?.trim() {
+        "1" | "3" => Some(true),
+        "2" | "4" => Some(false),
+        _ => None,
+    }
+}
+
+/// Connexion facturée ? (remplacement automatique du modèle, crampon-commun
+/// update.ts : le téléchargement attend une connexion non facturée). Demandé à
+/// NetworkManager par busctl ; sans NetworkManager : None (non facturée).
+#[tauri::command]
+pub async fn crampon_metered() -> Option<bool> {
+    let out = tokio::process::Command::new("busctl")
+        .args([
+            "--system",
+            "get-property",
+            "org.freedesktop.NetworkManager",
+            "/org/freedesktop/NetworkManager",
+            "org.freedesktop.NetworkManager",
+            "Metered",
+        ])
+        .output()
+        .await
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    parse_metered(&String::from_utf8_lossy(&out.stdout))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn metered_values_of_network_manager() {
+        assert_eq!(parse_metered("u 1\n"), Some(true));
+        assert_eq!(parse_metered("u 3"), Some(true));
+        assert_eq!(parse_metered("u 2"), Some(false));
+        assert_eq!(parse_metered("u 4\n"), Some(false));
+        assert_eq!(parse_metered("u 0"), None);
+        assert_eq!(parse_metered(""), None);
+    }
 
     #[test]
     fn bundled_rules_are_signed() {
